@@ -41,7 +41,7 @@ import i18n
 from i18n import _, lang_name
 
 APP = "SnapTranslate"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 AUTHOR = "David Wu, M.D."
 CONTACT = "medavid16@hotmail.com"
 DONATE_URL = "https://paypal.me/medavid16"
@@ -50,6 +50,38 @@ CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"),
                           APP) if IS_WIN else os.path.join(
     os.path.expanduser("~"), ".config", APP)
 SETTINGS_PATH = os.path.join(CONFIG_DIR, "settings.json")
+
+
+def _package_family():
+    """Package family name when running as a Microsoft Store (MSIX) app, else ""."""
+    if not IS_WIN:
+        return ""
+    try:
+        import ctypes
+        n = ctypes.c_uint32(256)
+        buf = ctypes.create_unicode_buffer(256)
+        if ctypes.windll.kernel32.GetCurrentPackageFamilyName(ctypes.byref(n), buf) == 0:
+            return buf.value
+    except Exception:
+        pass
+    return ""
+
+
+PACKAGE_FAMILY = _package_family()
+IS_STORE = bool(PACKAGE_FAMILY)
+
+
+def _visible_config_dir():
+    """The settings folder as File Explorer sees it.
+
+    A Store app's AppData writes are redirected to the package's own folder, so
+    Explorer (which runs outside the package) needs that real path."""
+    if IS_STORE:
+        real = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Packages",
+                            PACKAGE_FAMILY, "LocalCache", "Roaming", APP)
+        if os.path.isdir(real):
+            return real
+    return CONFIG_DIR
 LOG_PATH = os.path.join(CONFIG_DIR, "error_log.txt")
 
 BG = "#eaf3fd"
@@ -1006,7 +1038,10 @@ class App:
         sm.add_separator()
         sm.add_checkbutton(label=_("set.topmost"), variable=self.v_top,
                            command=self._topmost_changed)
-        if IS_WIN:
+        if IS_STORE:
+            # Store apps can't use the Run key; Windows' Startup apps page controls it.
+            sm.add_command(label=_("set.autostart") + "…", command=self._open_startup_apps)
+        elif IS_WIN:
             sm.add_checkbutton(label=_("set.autostart"), variable=self.v_auto,
                                command=self._autostart_changed)
         m.add_cascade(label=_("menu.settings"), menu=sm)
@@ -1169,8 +1204,15 @@ class App:
         self.root.attributes("-topmost", self.s["topmost"])
         self.save()
 
+    def _open_startup_apps(self):
+        try:
+            os.startfile("ms-settings:startupapps")
+            self._update_status(_("status.autostart_store"))
+        except Exception as e:
+            self._update_status(_("status.autostart_fail", e=e), "error")
+
     def _autostart_enabled(self):
-        if not IS_WIN:
+        if not IS_WIN or IS_STORE:
             return False
         try:
             import winreg
@@ -1494,7 +1536,7 @@ class App:
     def open_log_folder(self):
         os.makedirs(CONFIG_DIR, exist_ok=True)
         if IS_WIN:
-            os.startfile(CONFIG_DIR)
+            os.startfile(_visible_config_dir())
         else:
             webbrowser.open("file://" + CONFIG_DIR)
 

@@ -11,3 +11,6 @@ _fonts_for_testing/
 snaptranslate.ico
 snaptranslate_icon.png
 build_log.txt
+
+# Store package output
+store/out/

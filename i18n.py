@@ -111,6 +111,12 @@ _S = {
         "SnapTranslate 不會在開機時啟動。", "SnapTranslate no se iniciará con Windows.",
         "SnapTranslate가 Windows 시작 시 실행되지 않습니다.",
         "SnapTranslate は Windows の起動時に開始しません。"),
+    "status.autostart_store": (
+        "Switch SnapTranslate on in Startup apps.", "请在“启动应用”中打开 SnapTranslate。",
+        "請在「啟動應用程式」中開啟 SnapTranslate。",
+        "Activa SnapTranslate en Aplicaciones de arranque.",
+        "시작 앱에서 SnapTranslate를 켜세요.",
+        "スタートアップ アプリで SnapTranslate をオンにしてください。"),
     "status.autostart_fail": (
         "Couldn't change the startup setting ({e}).", "无法更改开机启动设置（{e}）。",
         "無法變更開機啟動設定（{e}）。", "No se pudo cambiar la opción de inicio ({e}).",

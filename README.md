@@ -1,7 +1,7 @@
 # SnapTranslate
 Translate a screen shot portion of your screen.
 
-**Version 2.1**
+**Version 2.2**
 
 Box any text on screen and read it in your language. English, Chinese
 (Simplified/Traditional), Spanish, Korean, Japanese.
@@ -28,6 +28,9 @@ internet. Settings and the error log live in `%APPDATA%\SnapTranslate`.
 
 **Build:** double-click `BUILD.bat` -> `SnapTranslate.exe`.
 **QA:** double-click `SELFTEST.bat` -> `selftest_report\report.txt`.
+**Microsoft Store:** see `store/STORE-GUIDE.md`; `store/build_msix.py` builds the package.
+
+Privacy policy: [PRIVACY.md](PRIVACY.md)
 
 ## Project layout
 
