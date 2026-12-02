@@ -1,0 +1,13 @@
+__pycache__/
+build/
+dist/
+engine/
+tessdata_fast_cache/
+tessdata_cache/
+selftest_report/
+_fonts_for_testing/
+*.exe
+!engine_slim/*.exe
+snaptranslate.ico
+snaptranslate_icon.png
+build_log.txt
