@@ -412,3 +412,37 @@ def run(App, outdir):
     root.after(600, step)
     root.mainloop()
     return 0
+
+
+def run_styles(App, outdir):
+    """Capture the main window in every window style, light and dark."""
+    import theme
+    outdir = os.path.abspath(outdir)
+    os.makedirs(outdir, exist_ok=True)
+    app = App(test_mode=True)
+    root = app.root
+
+    def gen():
+        yield 600
+        for style in theme.WINDOW_STYLES:
+            for mode, pal in (("light", "blue"), ("dark", "purple")):
+                app.s.update(ui_style=style, mode=mode, palette=pal)
+                app._restyle()
+                root.lift()
+                yield 700
+                root.update()
+                x, y = root.winfo_rootx(), root.winfo_rooty()
+                w, h = root.winfo_width(), root.winfo_height()
+                _grab((x, y, w, h)).save(os.path.join(outdir, f"style-{style}-{mode}.png"))
+        app.quit()
+
+    g = gen()
+
+    def step():
+        try:
+            root.after(next(g), step)
+        except StopIteration:
+            pass
+    root.after(300, step)
+    root.mainloop()
+    return 0

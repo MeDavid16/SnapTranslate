@@ -38,6 +38,7 @@ from pynput import keyboard
 
 import core
 import ui3d
+import theme
 import i18n
 from i18n import _, lang_name
 
@@ -128,6 +129,7 @@ DEFAULTS = {
     "topmost": False, "autostart": False, "geometry": None, "v": 2,
     "ui_lang": None, "bold": False, "zoom": 2,
     "tstyle": "natural", "engine": "google", "ai_key": "",
+    "ui_style": "aurora", "mode": "system", "palette": "blue",
 }
 DISPLAYS = ("overlay", "side", "stacked", "original", "card")
 
@@ -318,7 +320,7 @@ class BarButton:
         cv.coords(self.img_id, x, y)
         plain = bg_img.crop((x, y, x + w, y + h))
         self.imgs = {"plain": ImageTk.PhotoImage(plain)}
-        for name, color in (("hover", "#646b79"), ("active", "#1a73e8")):
+        for name, color in (("hover", "#646b79"), ("active", ACCENT)):
             chip = ui3d.chip_rgba(w, h, color)
             self.imgs[name] = ImageTk.PhotoImage(ui3d.on_bg(chip, bg_img, (x, y)))
         self._paint()
@@ -918,15 +920,16 @@ class Card:
         w.attributes("-topmost", True)
         if IS_WIN:
             w.attributes("-toolwindow", True)
-        w.configure(bg="white")
+        w.configure(bg=CARD)
         size = self.size = max(10, round(11 * app.s["scale"]))
         fam = {"zh-CN": "Microsoft YaHei UI", "zh-TW": "Microsoft JhengHei UI",
                "ja": "Yu Gothic UI", "ko": "Malgun Gothic"}.get(job.dst_code, UI_FONT) \
             if IS_WIN else UI_FONT
         self.text = tk.Text(w, wrap="word", font=(fam, size), bd=0, padx=14, pady=12,
-                            bg="white", fg="#1f1f1f", relief="flat", height=1,
+                            bg=CARD, fg=app.T["text"], insertbackground=app.T["text"],
+                            selectbackground=ACCENT, relief="flat", height=1,
                             highlightthickness=0, insertwidth=0)
-        bar = tk.Frame(w, bg="#f1f3f4")
+        bar = tk.Frame(w, bg=BG)
         bar.pack(side="bottom", fill="x")
         self.text.pack(fill="both", expand=True)
         self.btn_orig = ttk.Button(bar, text=_("card.show_original"),
@@ -1296,6 +1299,7 @@ class App:
         self._register_hotkeys()
         self._update_status()
         root.after(40, self._poll)
+        root.after(5000, self._watch_system_theme)
         if not self.engine:
             root.after(300, lambda: messagebox.showerror(
                 APP, _("status.engine_missing")))
@@ -1327,6 +1331,12 @@ class App:
             s["repeat_hotkey"] = DEFAULTS["repeat_hotkey"]
         if s["display"] not in DISPLAYS:
             s["display"] = "overlay"
+        if s["ui_style"] not in theme.WINDOW_STYLES:
+            s["ui_style"] = "aurora"
+        if s["mode"] not in theme.MODES:
+            s["mode"] = "system"
+        if s["palette"] not in theme.PALETTES:
+            s["palette"] = "blue"
         if s["tstyle"] not in core.STYLES:
             s["tstyle"] = "natural"
         if s["engine"] not in ("google", "claude"):
@@ -1355,6 +1365,11 @@ class App:
 
     # ------------------------------------------------------------------ UI
     def _style(self):
+        global BG, CARD, ACCENT, ACCENT_DARK, FG_MUTED
+        T = self.T = theme.resolve(self.s["mode"], self.s["palette"])
+        self._theme_sig = theme.system_signature()
+        BG, CARD, ACCENT, FG_MUTED = T["bg"], T["card"], T["accent"], T["muted"]
+        ACCENT_DARK = ui3d.shade(ACCENT, -0.2)
         st = ttk.Style(self.root)
         try:
             st.theme_use("clam")
@@ -1363,36 +1378,45 @@ class App:
         self.k = max(1.0, self.root.winfo_fpixels("1i") / 96.0)
         f = uif()
         self.root.configure(bg=BG)
-        self.root.option_add("*TCombobox*Listbox.font", (f, 10))
-        self.root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
-        st.configure(".", background=BG, font=(f, 10))
-        st.configure("TLabel", background=BG, foreground="#1f2d3d")
+        r = self.root
+        r.option_add("*TCombobox*Listbox.font", (f, 10))
+        r.option_add("*TCombobox*Listbox.background", T["field"])
+        r.option_add("*TCombobox*Listbox.foreground", T["text"])
+        r.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+        r.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+        st.configure(".", background=BG, foreground=T["text"], font=(f, 10))
+        st.configure("TLabel", background=BG, foreground=T["text"])
+        st.configure("TFrame", background=BG)
         st.configure("Muted.TLabel", foreground=FG_MUTED, font=(f, 9))
         st.configure("Cap.TLabel", foreground=FG_MUTED, font=(f, 8))
-        # main-window card
         st.configure("Card.TFrame", background=CARD)
-        st.configure("CardCap.TLabel", background=CARD, foreground="#5b6b7f",
+        st.configure("CardCap.TLabel", background=CARD, foreground=T["cap"],
                      font=(f, 8, "bold"))
         st.configure("CardMuted.TLabel", background=CARD, foreground=FG_MUTED,
                      font=(f, 9))
         st.configure("TCombobox", padding=(8, 5), arrowsize=13, arrowcolor=ACCENT,
-                     bordercolor="#c3d0e0", lightcolor="#ffffff", darkcolor="#e3eaf3",
-                     fieldbackground="#ffffff", background="#f4f7fb",
-                     foreground="#1f2d3d")
+                     bordercolor=T["field_border"], lightcolor=T["field"],
+                     darkcolor=T["field"], fieldbackground=T["field"],
+                     background=T["face"], foreground=T["text"])
         st.map("TCombobox",
-               bordercolor=[("focus", ACCENT), ("hover", "#9fb6d3")],
-               fieldbackground=[("readonly", "#ffffff")],
-               background=[("active", "#e9f1fc"), ("readonly", "#f4f7fb")],
-               selectbackground=[("readonly", "#ffffff")],
-               selectforeground=[("readonly", "#1f2d3d")])
-        # bevelled 3D buttons (card window, history)
-        st.configure("TButton", padding=(10, 5), background="#f4f7fb",
-                     lightcolor="#ffffff", darkcolor="#d2dbe7", bordercolor="#b4c2d4",
-                     foreground="#1f2d3d", focuscolor="#f4f7fb", relief="raised")
+               bordercolor=[("focus", ACCENT), ("hover", ACCENT)],
+               fieldbackground=[("readonly", T["field"])],
+               background=[("active", T["hover"]), ("readonly", T["face"])],
+               foreground=[("readonly", T["text"])],
+               selectbackground=[("readonly", T["field"])],
+               selectforeground=[("readonly", T["text"])])
+        st.configure("TButton", padding=(10, 5), background=T["face"],
+                     lightcolor=T["card"], darkcolor=T["border"],
+                     bordercolor=T["field_border"], foreground=T["text"],
+                     focuscolor=T["face"], relief="raised")
         st.map("TButton",
-               background=[("pressed", "#dfe7f2"), ("active", "#ffffff")],
-               lightcolor=[("pressed", "#d2dbe7")], darkcolor=[("pressed", "#ffffff")],
-               bordercolor=[("active", "#8ea6c4")])
+               background=[("pressed", T["border"]), ("active", T["hover"])],
+               bordercolor=[("active", ACCENT)])
+        st.configure("TEntry", fieldbackground=T["field"], foreground=T["text"],
+                     bordercolor=T["field_border"], insertcolor=T["text"])
+        st.configure("TCheckbutton", background=BG, foreground=T["text"],
+                     indicatorbackground=T["field"], indicatorforeground=ACCENT)
+        st.map("TCheckbutton", background=[("active", BG)])
 
     def _menu(self):
         r = self.root
@@ -1410,6 +1434,9 @@ class App:
             self.v_auto = tk.BooleanVar(value=self._autostart_enabled())
             self.v_ui = tk.StringVar(value=i18n.language())
             self.v_engine = tk.StringVar(value=self.s["engine"])
+            self.v_wstyle = tk.StringVar(value=self.s["ui_style"])
+            self.v_mode = tk.StringVar(value=self.s["mode"])
+            self.v_pal = tk.StringVar(value=self.s["palette"])
 
         fm = tk.Menu(m, tearoff=0)
         fm.add_command(label=_("file.translate"), command=self.capture,
@@ -1450,6 +1477,22 @@ class App:
         em.add_separator()
         em.add_command(label=_("set.ai"), command=self.ai_settings)
         sm.add_cascade(label=_("set.engine"), menu=em)
+        am = tk.Menu(sm, tearoff=0)
+        am.add_command(label=_("appear.window"), state="disabled")
+        for key in theme.WINDOW_STYLES:
+            am.add_radiobutton(label="   " + _("wstyle." + key), variable=self.v_wstyle,
+                               value=key, command=self._appearance_changed)
+        am.add_separator()
+        am.add_command(label=_("appear.theme"), state="disabled")
+        for key in theme.MODES:
+            am.add_radiobutton(label="   " + _("mode." + key), variable=self.v_mode,
+                               value=key, command=self._appearance_changed)
+        am.add_separator()
+        am.add_command(label=_("appear.color"), state="disabled")
+        for key in theme.PALETTES:
+            am.add_radiobutton(label="   " + _("pal." + key), variable=self.v_pal,
+                               value=key, command=self._appearance_changed)
+        sm.add_cascade(label=_("set.appearance"), menu=am)
         stm = tk.Menu(sm, tearoff=0)
         stm.add_radiobutton(label=_("style.match"), variable=self.v_style,
                             value="match", command=self._style_changed)
@@ -1488,7 +1531,21 @@ class App:
                                command=lambda: self.set_ui_lang(self.v_ui.get()))
         m.add_cascade(label=_("menu.language"), menu=lm)
         m.add_command(label=_("menu.donate"), command=self.donate)
-        r.config(menu=m)
+        # The menus open from tabs drawn in the window (so they match the
+        # theme); `m` keeps them in order.
+        self.menu_tabs = [(_("menu.file"), fm), (_("menu.settings"), sm),
+                          (_("menu.help"), hm), (_("menu.language"), lm),
+                          (_("menu.donate"), self.donate)]
+        T = self.T
+        for menu in (fm, sm, hk, rk, dm, stm, zm, em, am, hm, lm):
+            try:
+                menu.configure(bg=T["card"], fg=T["text"], activebackground=ACCENT,
+                               activeforeground="#ffffff", selectcolor=ACCENT,
+                               disabledforeground=T["muted"], relief="flat", bd=1,
+                               activeborderwidth=0, font=(uif(), 10))
+            except tk.TclError:
+                pass
+        r.config(menu="")
         self.menubar = m
         if old is not None:
             try:
@@ -1497,23 +1554,40 @@ class App:
                 pass
 
     def _body(self):
-        """Main window: gradient background, header, and a raised white card."""
+        """Main window in the chosen window style (aurora / glass / neon):
+        menu tabs, header, and a raised card with the controls."""
         old = getattr(self, "body", None)
-        k = self.k
+        k, T, style = self.k, self.T, self.s["ui_style"]
         px = lambda v: round(v * k)
         cv = self.body = tk.Canvas(self.root, highlightthickness=0, bd=0, bg=BG)
         bg_id = cv.create_image(0, 0, anchor="nw")
+        on_band = style == "aurora"
+        head_fg = "#ffffff" if on_band else (ACCENT if style == "neon" else T["text"])
+        sub_fg = "#e8eeff" if on_band else FG_MUTED
+        tab_fg = "#ffffff" if on_band else T["text"]
+
+        # menu tabs
+        self._tabs = []
+        x = px(10)
+        for label, target in self.menu_tabs:
+            tid = cv.create_text(x + px(10), px(17), anchor="w", text=label, fill=tab_fg,
+                                 font=(uif(), 9))
+            x0, _y0, x1, _y1 = cv.bbox(tid)
+            self._tabs.append([tid, target, (x0 - px(10), px(5), x1 + px(10), px(29))])
+            x = x1 + px(6)
+        tabs_w = x + px(4)
         # header
-        logo = ui3d.logo(resource("snaptranslate.ico"), px(30))
-        self._logo_id = cv.create_image(px(16), px(12), anchor="nw")
-        title = cv.create_text(px(54), px(11), anchor="nw", text=APP, fill="#15324f",
-                               font=(uif(), 13, "bold"))
-        cv.create_text(px(54), px(11), anchor="nw", text=_("app.tagline"),
-                       fill=FG_MUTED, font=(uif(), 8), tags="tag")
+        top = px(34)
+        logo = ui3d.logo(resource("snaptranslate.ico"), px(34))
+        self._logo_id = cv.create_image(px(16), top + px(6), anchor="nw")
+        title = cv.create_text(px(58), top + px(4), anchor="nw", text=APP, fill=head_fg,
+                               font=(uif(), 15, "bold"))
+        cv.create_text(px(58), top, anchor="nw", text=_("app.tagline"),
+                       fill=sub_fg, font=(uif(), 8), tags="tag")
         cv.update_idletasks()
         tb = cv.bbox(title)
-        cv.coords("tag", px(55), tb[3] - px(2))
-        head_h = max(px(54), cv.bbox("tag")[3] + px(10))
+        cv.coords("tag", px(59), tb[3] - px(3))
+        head_h = max(top + px(54), cv.bbox("tag")[3] + px(12))
 
         # card content
         f = ttk.Frame(cv, style="Card.TFrame", padding=(px(8), px(6), px(8), px(4)))
@@ -1534,9 +1608,10 @@ class App:
         self.cb_dst.grid(row=1, column=2)
         d = px(34)
         sw = self.btn_swap = tk.Label(f, text="⇄" if IS_WIN else "<>", compound="center",
-                                      fg=ACCENT, bg=CARD, bd=0, cursor="hand2",
+                                      fg=ui3d.shade(ACCENT, 0.45) if T["dark"] else ACCENT,
+                                      bg=CARD, bd=0, cursor="hand2",
                                       font=(uif(), 12, "bold"))
-        self._img_swap = {st: ImageTk.PhotoImage(ui3d.round_button(d, "#f2f6fc", CARD, st))
+        self._img_swap = {st: ImageTk.PhotoImage(ui3d.round_button(d, T["face"], CARD, st))
                           for st in ("normal", "hover", "pressed")}
         self._press_button(sw, self._img_swap, self.swap)
         sw.grid(row=1, column=1, padx=px(8))
@@ -1567,10 +1642,10 @@ class App:
         f.update_idletasks()
         row_w = (self.cb_src.winfo_reqwidth() + self.cb_dst.winfo_reqwidth()
                  + d + px(16))
-        bw, bh = row_w, px(46)
-        self._img_btn = {st: ImageTk.PhotoImage(ui3d.button(bw, bh, ACCENT, CARD, st,
-                                                            radius=px(12)))
-                         for st in ("normal", "hover", "pressed")}
+        bw, bh = row_w, px(48)
+        self._img_btn = {st: ImageTk.PhotoImage(ui3d.fancy_button(
+            bw, bh, style, ACCENT, T["accent2"], CARD, st, radius=px(13)))
+            for st in ("normal", "hover", "pressed")}
         self._press_button(self.btn, self._img_btn, self.capture)
         self.btn.bind("<Return>", lambda e: self.capture())
         self.btn.bind("<space>", lambda e: self.capture())
@@ -1579,22 +1654,87 @@ class App:
         f.update_idletasks()
 
         # lay out: card below the header, background drawn to fit
-        m, e = px(14), px(6)
+        m, e = px(16), px(7)
         fw, fh = f.winfo_reqwidth(), f.winfo_reqheight()
-        card = (m, head_h, m + fw + 2 * e, head_h + fh + 2 * e)
-        W, H = card[2] + m, card[3] + m + px(2)
-        bg = ui3d.window_bg(W, H, card, radius=px(14))
+        card_top = head_h - (px(10) if on_band else 0)
+        card = (m, card_top, m + fw + 2 * e, card_top + fh + 2 * e)
+        W, H = max(card[2] + m, tabs_w), card[3] + m + px(2)
+        if card[2] + m < W:                                   # centre the card
+            dx = (W - card[2] - m) // 2
+            card = (card[0] + dx, card[1], card[2] + dx, card[3])
+        band_h = card_top + px(46) if on_band else 0
+        colors = (T["bg"], T["bg2"], CARD, T["border"], ACCENT, T["accent2"], T["dark"])
+        bg = ui3d.scene(W, H, card, band_h, style, colors)
+        self._bg_pil = bg
         self._img_bg = ImageTk.PhotoImage(bg)
         cv.itemconfigure(bg_id, image=self._img_bg)
         if logo is not None:
-            self._img_logo = ImageTk.PhotoImage(ui3d.on_bg(logo, bg, (px(16), px(12))))
+            self._img_logo = ImageTk.PhotoImage(ui3d.on_bg(logo, bg, (px(16), top + px(6))))
             cv.itemconfigure(self._logo_id, image=self._img_logo)
+        self._tab_setup(cv, bg, tab_fg)
         cv.create_window(card[0] + e, card[1] + e, window=f, anchor="nw")
         cv.configure(width=W, height=H)
         if old is not None:
             old.destroy()
         cv.pack(fill="both")
         self._sync_combos()
+
+    def _tab_setup(self, cv, bg, fg):
+        """Hover highlight and click for the menu tabs drawn on the window."""
+        hl = "#ffffff" if self.s["ui_style"] == "aurora" else ACCENT
+        for tab in self._tabs:
+            tid, target, (x0, y0, x1, y1) = tab
+            chip = ui3d.tab_chip(x1 - x0, y1 - y0, hl,
+                                 0.22 if self.s["ui_style"] == "aurora" else 0.14)
+            on = ImageTk.PhotoImage(ui3d.on_bg(chip, bg, (x0, y0)))
+            off = ImageTk.PhotoImage(bg.crop((x0, y0, x1, y1)))
+            iid = cv.create_image(x0, y0, anchor="nw", image=off)
+            cv.tag_lower(iid, tid)
+            cv.tag_raise(tid)
+            tab.extend([iid, on, off])
+            for item in (tid, iid):
+                cv.tag_bind(item, "<Enter>", lambda e, t=tab: self._tab_hover(t, True))
+                cv.tag_bind(item, "<Leave>", lambda e, t=tab: self._tab_hover(t, False))
+                cv.tag_bind(item, "<Button-1>", lambda e, t=tab: self._tab_open(t))
+
+    def _tab_hover(self, tab, on):
+        try:
+            self.body.itemconfigure(tab[3], image=tab[4] if on else tab[5])
+            self.body.configure(cursor="hand2" if on else "")
+        except tk.TclError:
+            pass
+
+    def _tab_open(self, tab):
+        target = tab[1]
+        if callable(target):
+            target()
+            return
+        x0, _y0, _x1, y1 = tab[2]
+        try:
+            target.tk_popup(self.body.winfo_rootx() + x0, self.body.winfo_rooty() + y1 + 2)
+        finally:
+            target.grab_release()
+
+    def _appearance_changed(self):
+        self.s["ui_style"] = self.v_wstyle.get()
+        self.s["mode"] = self.v_mode.get()
+        self.s["palette"] = self.v_pal.get()
+        self.save()
+        self._restyle()
+
+    def _restyle(self):
+        self._style()
+        self._menu()
+        self._body()
+        self._update_status()
+
+    def _watch_system_theme(self):
+        """Follow Windows light/dark and accent changes (checked every 5 s)."""
+        if self.s["mode"] == "system" or self.s["palette"] == "system":
+            sig = theme.system_signature()
+            if sig != getattr(self, "_theme_sig", sig):
+                self._restyle()
+        self.root.after(5000, self._watch_system_theme)
 
     def _press_button(self, lbl, imgs, command):
         """Give an image label raised / hover / pressed states."""
@@ -1688,7 +1828,7 @@ class App:
     def _update_status(self, msg=None, kind="info"):
         if msg:
             self.v_status.set(msg)
-            self.status.configure(foreground="#b3261e" if kind == "error"
+            self.status.configure(foreground=self.T["error"] if kind == "error"
                                   else FG_MUTED)
             return
         self.status.configure(foreground=FG_MUTED)
@@ -2218,6 +2358,11 @@ def main():
         out = sys.argv[sys.argv.index("--selftest") + 1] if \
             len(sys.argv) > sys.argv.index("--selftest") + 1 else "selftest_out"
         sys.exit(selftest.run(App, out))
+    if "--styles" in sys.argv:
+        import storeshots
+        i = sys.argv.index("--styles")
+        sys.exit(storeshots.run_styles(App, sys.argv[i + 1] if len(sys.argv) > i + 1
+                                       else "styles"))
     if "--storeshots" in sys.argv:
         import storeshots
         i = sys.argv.index("--storeshots")

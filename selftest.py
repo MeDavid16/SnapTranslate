@@ -312,7 +312,7 @@ def gui_tests(app, R, outdir):
     R.check("menu bar has Donate", any("Donate" in l for l in labels), str(labels))
     k = getattr(app, "k", 1.0)
     R.check("window is compact", root.winfo_width() <= 500 * k and
-            root.winfo_height() <= 300 * k,
+            root.winfo_height() <= 360 * k,
             f"{root.winfo_width()}x{root.winfo_height()} at x{k:.2f}")
     app.v_src.set("Spanish")
     app.v_dst.set("English")
@@ -434,6 +434,33 @@ def gui_tests(app, R, outdir):
         c.close()
     app.v_display.set("overlay")
     app._display_changed()
+
+    # 2a. appearance: window styles, light/dark, palettes
+    R.log("== Appearance")
+    import theme
+    base = len(root.winfo_children())
+    for style in theme.WINDOW_STYLES:
+        for mode in ("light", "dark"):
+            app.v_wstyle.set(style)
+            app.v_mode.set(mode)
+            app.v_pal.set("purple" if mode == "dark" else "blue")
+            app._appearance_changed()
+            yield 60
+            R.check(f"window style {style} ({mode})", app.T["dark"] == (mode == "dark")
+                    and root.winfo_width() > 200 and app.btn.winfo_ismapped(),
+                    f"{root.winfo_width()}x{root.winfo_height()}")
+    app.v_pal.set("system")
+    app.v_mode.set("system")
+    app._appearance_changed()
+    R.check("match Windows colors", app.T["accent"].startswith("#"),
+            f"accent {app.T['accent']}, dark={app.T['dark']}")
+    R.check("menu tabs open their menus", len(app._tabs) == 5 and
+            all(callable(t[1]) or isinstance(t[1], st.tk.Menu) for t in app._tabs))
+    R.check("restyling leaks no windows", len(root.winfo_children()) <= base,
+            f"{base} -> {len(root.winfo_children())}")
+    app.v_wstyle.set("aurora")
+    app.v_pal.set("blue")
+    app._appearance_changed()
 
     # 2b. display views
     R.log("== Display views")

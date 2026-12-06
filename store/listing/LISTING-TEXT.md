@@ -29,6 +29,7 @@ Why you'll love it
 • Your choice of view: replace in place, side by side, stacked, original only, or a text card.
 • Keeps the layout of forms, tables, menus and diagrams.
 • Optional Claude AI engine (your own Anthropic API key): understands context, keeps names, terms and idioms right, and offers five styles: literal, natural, conversational, professional and localized.
+• Make it yours: three window styles (Aurora, Glass, Neon), light or dark mode or match Windows, and accent colors including your Windows accent.
 
 Text recognition runs on your PC. An internet connection is needed only for translation.
 
@@ -52,6 +53,7 @@ Interface in 6 languages
 Auto-detects the language, even on mixed screens
 Side-by-side, stacked or in-place views
 Optional Claude AI: context-aware, 5 translation styles
+Three window styles, light/dark or match Windows, custom accent colors
 ```
 
 **Search terms** (up to 7)
@@ -86,6 +88,7 @@ SnapTranslate：一键翻译屏幕上的任何内容。
 • 自由选择显示方式：原位替换、并排、上下堆叠、仅原文或文字卡片。
 • 表单、表格、菜单和流程图保持原有版式。
 • 可选 Claude AI 引擎（使用您自己的 Anthropic API 密钥）：理解上下文，准确保留人名、术语和习语，并提供直译、自然、口语、正式、本地化五种风格。
+• 个性化外观：三种窗口风格（极光、玻璃、霓虹），浅色、深色或跟随 Windows，并可选强调色（包括 Windows 强调色）。
 
 文字识别在你的电脑上完成，只有翻译需要联网。
 
@@ -109,6 +112,7 @@ SnapTranslate：一键翻译屏幕上的任何内容。
 自动检测语言，混合语言屏幕也能翻译
 原位、并排或上下堆叠显示
 可选 Claude AI：理解上下文，5 种翻译风格
+三种窗口风格，浅色/深色或跟随 Windows，可选强调色
 ```
 
 **Search terms**
@@ -143,6 +147,7 @@ SnapTranslate：一鍵翻譯螢幕上的任何內容。
 • 自由選擇顯示方式：原位替換、並排、上下堆疊、僅原文或文字卡片。
 • 表單、表格、選單和流程圖保持原有版面。
 • 可選 Claude AI 引擎（使用您自己的 Anthropic API 金鑰）：理解上下文，準確保留人名、術語和慣用語，並提供直譯、自然、口語、正式、在地化五種風格。
+• 個人化外觀：三種視窗風格（極光、玻璃、霓虹），淺色、深色或跟隨 Windows，並可選強調色（包括 Windows 強調色）。
 
 文字辨識在你的電腦上完成，只有翻譯需要連網。
 
@@ -166,6 +171,7 @@ SnapTranslate：一鍵翻譯螢幕上的任何內容。
 自動偵測語言，混合語言螢幕也能翻譯
 原位、並排或上下堆疊顯示
 可選 Claude AI：理解上下文，5 種翻譯風格
+三種視窗風格，淺色/深色或跟隨 Windows，可選強調色
 ```
 
 **Search terms**
@@ -200,6 +206,7 @@ Por qué te encantará
 • Elige la vista: reemplazo en su lugar, lado a lado, apilado, solo el original o una tarjeta de texto.
 • Respeta el diseño de formularios, tablas, menús y diagramas.
 • Motor opcional Claude AI (con tu propia clave de API de Anthropic): entiende el contexto, respeta nombres, términos y modismos, y ofrece cinco estilos: literal, natural, conversacional, profesional y localizado.
+• A tu gusto: tres estilos de ventana (Aurora, Cristal, Neón), modo claro u oscuro o igual que Windows, y colores de acento, incluido el de Windows.
 
 El reconocimiento de texto se hace en tu PC. Solo la traducción necesita conexión a internet.
 
@@ -223,6 +230,7 @@ Interfaz en 6 idiomas
 Detecta el idioma, incluso en pantallas mixtas
 Vista en su lugar, lado a lado o apilada
 Claude AI opcional: entiende el contexto, 5 estilos
+Tres estilos de ventana, claro/oscuro o igual que Windows, colores de acento
 ```
 
 **Search terms**
@@ -257,6 +265,7 @@ SnapTranslate: 화면 속 모든 글자를 한 번에 번역하세요.
 • 보기 방식 선택: 제자리 바꾸기, 나란히, 위아래, 원문만, 텍스트 카드.
 • 양식, 표, 메뉴, 다이어그램의 레이아웃을 그대로 유지합니다.
 • 선택형 Claude AI 엔진(내 Anthropic API 키 사용): 문맥을 이해해 이름, 용어, 관용어를 정확히 옮기고 직역, 자연스럽게, 대화체, 격식체, 현지화 5가지 스타일을 제공합니다.
+• 나만의 모양: 세 가지 창 스타일(오로라, 글래스, 네온), 밝게·어둡게 또는 Windows 설정 따르기, Windows 강조 색상을 포함한 강조 색상.
 
 글자 인식은 PC에서 처리되며, 번역할 때만 인터넷 연결이 필요합니다.
 
@@ -280,6 +289,7 @@ Microsoft Store 첫 출시.
 혼합된 화면에서도 언어 자동 감지
 제자리, 나란히, 위아래 보기
 선택형 Claude AI: 문맥 이해, 5가지 스타일
+세 가지 창 스타일, 밝게/어둡게 또는 Windows 따르기, 강조 색상 선택
 ```
 
 **Search terms**
@@ -314,6 +324,7 @@ SnapTranslate：画面上の文字をサッと翻訳。
 • 表示方法を選べます：その場で置き換え、横に並べる、上下に並べる、原文のみ、テキストカード。
 • フォーム、表、メニュー、図のレイアウトを保ちます。
 • オプションの Claude AI エンジン（ご自身の Anthropic API キー）：文脈を理解して名前・用語・慣用句を正しく訳し、直訳・自然・会話調・ビジネス・ローカライズの 5 つのスタイルで翻訳します。
+• 自分好みに：3 つのウィンドウスタイル（オーロラ・ガラス・ネオン）、ライト／ダーク／Windows に合わせる、Windows のアクセントカラーを含むアクセントカラー。
 
 文字の読み取りは PC 上で行います。インターネット接続が必要なのは翻訳のときだけです。
 
@@ -337,6 +348,7 @@ Microsoft Store で初めてリリースしました。
 混在した画面でも言語を自動検出
 その場・横並び・上下の表示
 オプションの Claude AI：文脈を理解、5 つのスタイル
+3 つのウィンドウスタイル、ライト／ダーク／Windows に合わせる、アクセントカラー
 ```
 
 **Search terms**

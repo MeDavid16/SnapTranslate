@@ -18,6 +18,9 @@ translation or press Esc to close it.
   (above/below), original only, or a plain text card
 - Forms, tables, menus and diagrams keep their layout: each label, cell and
   button is translated where it is
+- **Settings > Appearance**: three window styles (Aurora, Glass, Neon), light,
+  dark or **Match Windows**, and accent colors including your Windows accent
+  color (follows Windows changes automatically)
 - **Style**: Literal, Natural, Conversational, Professional or Localized. Styles
   use the optional **Claude AI** engine (Settings > Translation engine, your own
   Anthropic API key, stored encrypted), which reads the whole capture as context
@@ -51,7 +54,7 @@ Privacy policy: [PRIVACY.md](PRIVACY.md)
 |---|---|
 | `snaptranslate.py` | App: window, menus, hotkeys, selector, overlay, magnifier, card, history |
 | `core.py` | Engine: OCR (Tesseract), language detection, translation (Google + MyMemory backup, optional Claude AI), layout and rendering |
-| `ui3d.py`, `icon_art.py` | Rendered 3D interface artwork and the app icon |
+| `ui3d.py`, `icon_art.py`, `theme.py` | Rendered 3D interface artwork, the app icon, colour themes |
 | `storeshots.py`, `STORESHOTS.bat` | Makes the Microsoft Store screenshots with the real app |
 | `i18n.py` | Interface text in English, 简体中文, 繁體中文, Español, 한국어, 日本語 |
 | `selftest.py`, `scenes.py` | Automated QA (`SnapTranslate.exe --selftest <folder>`) |
