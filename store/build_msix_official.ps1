@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Name,
     [Parameter(Mandatory = $true)][string]$Publisher,
     [Parameter(Mandatory = $true)][string]$PublisherDisplayName,
-    [string]$Version = "2.2.0.0",
+    [string]$Version = "2.3.0.0",
     [string]$Exe = "$PSScriptRoot\..\SnapTranslate.exe"
 )
 $ErrorActionPreference = "Stop"

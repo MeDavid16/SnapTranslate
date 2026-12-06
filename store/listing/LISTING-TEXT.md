@@ -25,6 +25,10 @@ Why you'll love it
 • Handy tools: adjust the text size, compare with the original, copy the translation, and look back through your history.
 • Speaks your language: the interface is available in English, 中文, Español, 한국어 and 日本語.
 • Light and fast: low memory use, and it stays out of your way until you need it.
+• Auto-detect: finds the language for you, even on screens that mix languages.
+• Your choice of view: replace in place, side by side, stacked, original only, or a text card.
+• Keeps the layout of forms, tables, menus and diagrams.
+• Optional Claude AI engine (your own Anthropic API key): understands context, keeps names, terms and idioms right, and offers five styles: literal, natural, conversational, professional and localized.
 
 Text recognition runs on your PC. An internet connection is needed only for translation.
 
@@ -45,6 +49,9 @@ Magnifier for small text
 Copy the translation or compare with the original
 Translation history
 Interface in 6 languages
+Auto-detects the language, even on mixed screens
+Side-by-side, stacked or in-place views
+Optional Claude AI: context-aware, 5 translation styles
 ```
 
 **Search terms** (up to 7)
@@ -75,6 +82,10 @@ SnapTranslate：一键翻译屏幕上的任何内容。
 • 实用工具：调整字号、对照原文、复制译文、查看翻译历史。
 • 多语言界面：支持 English、中文、Español、한국어 和 日本語。
 • 轻巧快速：占用内存少，平时不打扰你。
+• 自动检测：自动识别语言，即使屏幕上混合多种语言。
+• 自由选择显示方式：原位替换、并排、上下堆叠、仅原文或文字卡片。
+• 表单、表格、菜单和流程图保持原有版式。
+• 可选 Claude AI 引擎（使用您自己的 Anthropic API 密钥）：理解上下文，准确保留人名、术语和习语，并提供直译、自然、口语、正式、本地化五种风格。
 
 文字识别在你的电脑上完成，只有翻译需要联网。
 
@@ -95,6 +106,9 @@ SnapTranslate：一键翻译屏幕上的任何内容。
 复制译文或对照原文
 翻译历史
 6 种界面语言
+自动检测语言，混合语言屏幕也能翻译
+原位、并排或上下堆叠显示
+可选 Claude AI：理解上下文，5 种翻译风格
 ```
 
 **Search terms**
@@ -125,6 +139,10 @@ SnapTranslate：一鍵翻譯螢幕上的任何內容。
 • 實用工具：調整字級、對照原文、複製譯文、查看翻譯記錄。
 • 多語言介面：支援 English、中文、Español、한국어 和 日本語。
 • 輕巧快速：佔用記憶體少，平時不打擾你。
+• 自動偵測：自動辨識語言，即使螢幕上混合多種語言。
+• 自由選擇顯示方式：原位替換、並排、上下堆疊、僅原文或文字卡片。
+• 表單、表格、選單和流程圖保持原有版面。
+• 可選 Claude AI 引擎（使用您自己的 Anthropic API 金鑰）：理解上下文，準確保留人名、術語和慣用語，並提供直譯、自然、口語、正式、在地化五種風格。
 
 文字辨識在你的電腦上完成，只有翻譯需要連網。
 
@@ -145,6 +163,9 @@ SnapTranslate：一鍵翻譯螢幕上的任何內容。
 複製譯文或對照原文
 翻譯記錄
 6 種介面語言
+自動偵測語言，混合語言螢幕也能翻譯
+原位、並排或上下堆疊顯示
+可選 Claude AI：理解上下文，5 種翻譯風格
 ```
 
 **Search terms**
@@ -175,6 +196,10 @@ Por qué te encantará
 • Herramientas útiles: ajusta el tamaño del texto, compáralo con el original, copia la traducción y consulta tu historial.
 • Habla tu idioma: la interfaz está disponible en English, 中文, Español, 한국어 y 日本語.
 • Ligero y rápido: usa poca memoria y no molesta hasta que lo necesitas.
+• Detección automática: reconoce el idioma, incluso en pantallas que mezclan idiomas.
+• Elige la vista: reemplazo en su lugar, lado a lado, apilado, solo el original o una tarjeta de texto.
+• Respeta el diseño de formularios, tablas, menús y diagramas.
+• Motor opcional Claude AI (con tu propia clave de API de Anthropic): entiende el contexto, respeta nombres, términos y modismos, y ofrece cinco estilos: literal, natural, conversacional, profesional y localizado.
 
 El reconocimiento de texto se hace en tu PC. Solo la traducción necesita conexión a internet.
 
@@ -195,6 +220,9 @@ Lupa para el texto pequeño
 Copia la traducción o compárala con el original
 Historial de traducciones
 Interfaz en 6 idiomas
+Detecta el idioma, incluso en pantallas mixtas
+Vista en su lugar, lado a lado o apilada
+Claude AI opcional: entiende el contexto, 5 estilos
 ```
 
 **Search terms**
@@ -225,6 +253,10 @@ SnapTranslate: 화면 속 모든 글자를 한 번에 번역하세요.
 • 편리한 도구: 글자 크기 조절, 원문과 비교, 번역문 복사, 번역 기록 보기.
 • 내 언어로: 인터페이스를 English, 中文, Español, 한국어, 日本語로 사용할 수 있습니다.
 • 가볍고 빠름: 메모리를 적게 쓰고, 필요할 때만 나타납니다.
+• 자동 감지: 여러 언어가 섞인 화면에서도 언어를 자동으로 찾아냅니다.
+• 보기 방식 선택: 제자리 바꾸기, 나란히, 위아래, 원문만, 텍스트 카드.
+• 양식, 표, 메뉴, 다이어그램의 레이아웃을 그대로 유지합니다.
+• 선택형 Claude AI 엔진(내 Anthropic API 키 사용): 문맥을 이해해 이름, 용어, 관용어를 정확히 옮기고 직역, 자연스럽게, 대화체, 격식체, 현지화 5가지 스타일을 제공합니다.
 
 글자 인식은 PC에서 처리되며, 번역할 때만 인터넷 연결이 필요합니다.
 
@@ -245,6 +277,9 @@ Microsoft Store 첫 출시.
 번역문 복사 및 원문 비교
 번역 기록
 6개 언어 인터페이스
+혼합된 화면에서도 언어 자동 감지
+제자리, 나란히, 위아래 보기
+선택형 Claude AI: 문맥 이해, 5가지 스타일
 ```
 
 **Search terms**
@@ -275,6 +310,10 @@ SnapTranslate：画面上の文字をサッと翻訳。
 • 便利な機能：文字サイズの調整、原文との比較、翻訳のコピー、翻訳履歴。
 • 多言語の画面：English、中文、Español、한국어、日本語で使えます。
 • 軽くて速い：メモリ使用量が少なく、必要なときだけ表に出ます。
+• 自動検出：複数の言語が混ざった画面でも言語を自動で判別します。
+• 表示方法を選べます：その場で置き換え、横に並べる、上下に並べる、原文のみ、テキストカード。
+• フォーム、表、メニュー、図のレイアウトを保ちます。
+• オプションの Claude AI エンジン（ご自身の Anthropic API キー）：文脈を理解して名前・用語・慣用句を正しく訳し、直訳・自然・会話調・ビジネス・ローカライズの 5 つのスタイルで翻訳します。
 
 文字の読み取りは PC 上で行います。インターネット接続が必要なのは翻訳のときだけです。
 
@@ -295,6 +334,9 @@ Microsoft Store で初めてリリースしました。
 翻訳のコピーと原文との比較
 翻訳履歴
 6 言語のインターフェース
+混在した画面でも言語を自動検出
+その場・横並び・上下の表示
+オプションの Claude AI：文脈を理解、5 つのスタイル
 ```
 
 **Search terms**

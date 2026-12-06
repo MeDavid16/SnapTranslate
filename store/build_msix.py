@@ -3,7 +3,7 @@
 
 Usage:
   python build_msix.py --name "12345DavidWu.SnapTranslate" --publisher "CN=XXXXXXXX-XXXX-..." \
-                       --publisher-display-name "David Wu, M.D." [--version 2.2.0.0] [--exe ../SnapTranslate.exe]
+                       --publisher-display-name "David Wu, M.D." [--version 2.3.0.0] [--exe ../SnapTranslate.exe]
 
 The three identity values come from Partner Center > your app > Product management > Product identity.
 Needs only the Python standard library. Files are stored uncompressed (valid for MSIX; the exe is
@@ -69,14 +69,14 @@ def main():
     ap.add_argument('--name', required=True, help='Package/Identity/Name')
     ap.add_argument('--publisher', required=True, help='Package/Identity/Publisher (CN=...)')
     ap.add_argument('--publisher-display-name', required=True, help='Package/Properties/PublisherDisplayName')
-    ap.add_argument('--version', default='2.2.0.0', help='a.b.c.0 (Store requires the last number to be 0)')
+    ap.add_argument('--version', default='2.3.0.0', help='a.b.c.0 (Store requires the last number to be 0)')
     ap.add_argument('--exe', default=os.path.join(HERE, '..', 'SnapTranslate.exe'))
     ap.add_argument('--out', default=None)
     a = ap.parse_args()
 
     parts = a.version.split('.')
     if len(parts) != 4 or not all(p.isdigit() for p in parts) or parts[3] != '0':
-        sys.exit('Version must look like 2.2.0.0 (four numbers, last one 0).')
+        sys.exit('Version must look like 2.3.0.0 (four numbers, last one 0).')
     if not a.publisher.startswith('CN='):
         sys.exit('Publisher must start with CN= (copy it exactly from Partner Center).')
     if not os.path.isfile(a.exe):

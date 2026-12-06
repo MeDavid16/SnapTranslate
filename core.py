@@ -32,6 +32,17 @@ LANGUAGES = OrderedDict([
     ("Japanese", ("jpn", "ja")),
 ])
 NO_SPACE = {"chi_sim", "chi_tra", "jpn", "zh-CN", "zh-TW", "ja"}
+AUTO = "Auto"                      # source "language": detect it from the screen
+SOURCES = [AUTO] + list(LANGUAGES)
+CJK_TESS = ("chi_sim", "chi_tra", "jpn", "kor")
+_HANGUL = re.compile(r"[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]")
+_KANA = re.compile(r"[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]")
+_HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+_LATIN = re.compile(r"[A-Za-z\u00c0-\u024f]")
+# characters that exist only in one of the two Chinese scripts (common ones)
+_SIMP_ONLY = frozenset("这个们说会对来时为国学过还与发后点种问关开经机长实无见样现体电话动车门东书页设选择储档载读录网际业产从让进运应该认识边间头买卖钱银闻听写请谢视节线级结给统继续络红绿蓝黄鸡鱼鸟马汤饭饮馆华万岁历务处备复观规计记论证试语误调质费资赛赢输转软轻办区医药乐欢离难题颜风飞爱热灯礼云气号张将尔当帮广庆归极标树桥检楼汉没济测满灭烧状独猫环画疗盖确称积穷笔简类罗职联脑虽杂须顾预领饰骑验压员图单双响执队阳阴协卫厂厅仅仓亲众优伤价传侧侦俩债倾儿兑党兰兴养兽内冈册军农冲决况冻净凉减几凤击创则刚别剧劳势勋匀卢厉厌县参变叙叶叹吗启吴呜呗咏哑哗唤啧啬嗳团园围圆圣场坏块坚坛坝坟坠垒垦垫埘堑墙壮声壳够夸夹夺奋奖妆妇妈娱娄娅婴婶孙孪宁宝宠审宪宫宽宾寝寻导寿尘尝尧层属岂岗岛岭岳峡币师帐带帧干并庄床库庙废异弃弥弯弹强彦彻径忆忏态怀怜总恋恒恳恶恼悦悬悯惊惧惨惩惫惭惯愿戏战户扑扩扫扬扰抚抛抟抢护报担拟拢拣拥拦拧拨挂挚挛挟挡挤挥损捡换捣据掳掴掷掸掺揽搀搁搂搅携摄摆摇摊撑撵撷擞攒敌敛数斋斓斗断旧旷昙昼显晋晒晓晕暂术杀权条杨杰构枪枫柜栈栋栏栾桦桨桩梦棂椁椟椭榄榇槛横樯欧歼殁殇残殒殓殚殴毁毕毙毡氢汇沟沣沤沥沦沧沪泞泪泷泸泺泻泼泽洁洒洼浃浅浆浇浊浏浑浓涂涛涝涟涡涣涤润涧涨涩渊渍渎渐渔渗温湾湿溃溅滚滞滤滥滨滩潇潋潜澜灵灾灿炀炉炖炜炝炼烁烂烃烛烟烦烨烩烫焕爷牍牵牺犊犷犹狈狞狭狮狰狱猎猕猡猪献獭玛玺珐琐琼瑶璎瓒瓯畅畴疖疟疠疡疮疯痒痨痪痫瘪瘫瘾癞癣皑皱盏监盘眍睁瞒矫矶矾矿码砖砗砚础硕碍祷祸秃秆秽税稳窃窍窑窜窝窥竖竞笃笋笺笼筑筛筝筹签箦箩篑篓篮篱粜粤粪粮紧絷纠纣纤约纪纫纬纯纱纲纳纵纷纸纹纺纽练组细织终绊绍绎绑绒绕绘绝绞绢绣绩绪绮绰绳维绵绷绸综绽缀缄缅缆缉缎缓缔缕编缘缚缝缠缤缩缴罚罢羁翘耸聂聋聪肃肠肤肾肿胀胁胆胜胧胶脉脍脏脐脓脚脱脸腊腻腾舆舰舱艰艳艺芜芦芸苇苋苍苏苹茎茏茔荆荐荚荞荡荣荤荧莱莲获莹萝营萧萨葱蒋蓟蓦蔷蔹蕴虏虑虚虫虾蚀蚁蚂蚕蛮蜗蜡蝇衅衔补衬袄袜装裤览觉誉订讥讨训议讯讲讳讶许访评诈诉词译诗诚诞询详诱诸诺课谁谅谈谊谋谍谎谐谓谚谜谣谦谨谱谴豮贝贞负贡财责贤败账货贩贪贫贬购贯贱贴贵贷贸贺贼赋赌赎赏赐赔赖赚赞赠赵赶趋跃践踊踪踯蹑蹒蹿躏轧轨轩轮轰轴较辅辆辈辉辐辑辖辩辽达迁迈远违连迟迩适逊递逻遗邓邮邻郁郑酝酱酿释里鉴钉针钓钙钝钞钟钢钥钦钩钮钳钻铁铃铅铜铭铸铺链销锁锅锈锋锐错锡锦键锯锻镇镜闪闭闯闲闷闸闹阀阁阅阐阔阵阶陆陈陕陨险随隐隶雏雳雾霁靓静韦韧韩韵顶项顺顽顿颁颂颇颈频颖颗额颠颤飘饥饱饲饶饺饼馈首驱驳驴驶驹驻驼驾驿骂骄骆骇骗骚骤髅鬓魇鲁鲜鳞鸣鸭鸽鹅鹏鹰麦齐齿龄龙龟")
+_TRAD_ONLY = frozenset("這個們說會對來時為國學過還與發後點種問關開經機長實無見樣現體電話動車門東書頁設選擇儲檔載讀錄網際業產從讓進運應該認識邊間頭買賣錢銀聞聽寫請謝視節線級結給統繼續絡紅綠藍黃雞魚鳥馬湯飯飲館華萬歲歷務處備復觀規計記論證試語誤調質費資賽贏輸轉軟輕辦區醫藥樂歡離難題顏風飛愛熱燈禮雲氣號張將爾當幫廣慶歸極標樹橋檢樓漢沒濟測滿滅燒狀獨貓環畫療蓋確稱積窮筆簡類羅職聯腦雖雜須顧預領飾騎驗壓員圖單雙響執隊陽陰協衛廠廳僅倉親眾優傷價傳側偵倆債傾兒兌黨蘭興養獸岡冊軍農衝決況凍淨涼減幾鳳擊創則剛別劇勞勢勛勻盧厲厭縣參變敘葉嘆嗎啟吳嗚唄詠啞嘩喚嘖嗇噯團園圍圓聖場壞塊堅壇壩墳墜壘墾墊塹牆壯聲殼夠誇夾奪奮獎妝婦媽娛婁婭嬰嬸孫孿寧寶寵審憲宮寬賓寢尋導壽塵嘗堯層屬豈崗島嶺嶽峽幣師帳帶幀幹並莊廟廢異棄彌彎彈強彥徹徑憶懺態懷憐總戀恆懇惡惱悅懸憫驚懼慘懲憊慚慣願戲戰戶撲擴掃揚擾撫拋摶搶護報擔擬攏揀擁攔擰撥掛摯攣挾擋擠揮損撿換搗據擄摑擲撣摻攬攙擱摟攪攜攝擺搖攤撐攆擷擻攢敵斂數齋斕鬥斷舊曠曇晝顯晉曬曉暈暫術殺權條楊傑構槍楓櫃棧棟欄欒樺槳樁夢欞槨櫝橢欖櫬檻橫檣歐殲歿殤殘殞殮殫毆毀畢斃氈氫匯溝灃漚瀝淪滄滬濘淚瀧瀘濼瀉潑澤潔灑窪浹淺漿澆濁瀏渾濃塗濤澇漣渦渙滌潤澗漲澀淵漬瀆漸漁滲溫灣濕潰濺滾滯濾濫濱灘瀟瀲潛瀾靈災燦煬爐燉煒熗煉爍爛烴燭煙煩燁燴燙煥爺牘牽犧犢獷猶狽獰狹獅猙獄獵獼玀豬獻獺瑪璽琺瑣瓊瑤瓔瓚甌暢疇癤瘧癘瘍瘡瘋癢癆瘓癇癟癱癮癩癬皚皺盞監盤瞘睜瞞矯磯礬礦碼磚硨硯礎碩礙禱禍禿稈穢稅穩竊竅窯竄窩窺豎競篤筍箋籠築篩箏籌簽簀籮簣簍籃籬糶粵糞糧緊縶糾紂纖約紀紉緯純紗綱納縱紛紙紋紡紐練組細織終絆紹繹綁絨繞繪絕絞絹繡績緒綺綽繩維綿繃綢綜綻綴緘緬纜緝緞緩締縷編緣縛縫纏繽縮繳罰罷羈翹聳聶聾聰肅腸膚腎腫脹脅膽勝朧膠脈膾髒臍膿腳脫臉臘膩騰輿艦艙艱艷藝蕪蘆蕓葦莧蒼蘇蘋莖蘢塋荊薦莢蕎蕩榮葷熒萊蓮獲瑩蘿營蕭薩蔥蔣薊驀薔蘞蘊虜慮虛蟲蝦蝕蟻螞蠶蠻蝸蠟蠅釁銜補襯襖襪裝褲覽覺譽訂譏討訓議訊講諱訝許訪評詐訴詞譯詩誠誕詢詳誘諸諾課誰諒談誼謀諜謊諧謂諺謎謠謙謹譜譴貝貞負貢財責賢敗賬貨販貪貧貶購貫賤貼貴貸貿賀賊賦賭贖賞賜賠賴賺贊贈趙趕趨躍踐踴蹤躑躡蹣躥躪軋軌軒輪轟軸較輔輛輩輝輻輯轄辯遼達遷邁遠違連遲邇適遜遞邏遺鄧郵鄰鬱鄭醞醬釀釋裡鑒釘針釣鈣鈍鈔鐘鋼鑰欽鉤鈕鉗鑽鐵鈴鉛銅銘鑄鋪鏈銷鎖鍋鏽鋒銳錯錫錦鍵鋸鍛鎮鏡閃閉闖閒悶閘鬧閥閣閱闡闊陣階陸陳陝隕險隨隱隸雛靂霧霽靚靜韋韌韓韻頂項順頑頓頒頌頗頸頻穎顆額顛顫飄饑飽飼饒餃餅饋驅駁驢駛駒駐駝駕驛罵驕駱駭騙騷驟髏鬢魘魯鮮鱗鳴鴨鴿鵝鵬鷹麥齊齒齡龍龜")
+_ACCENT = re.compile(r"[\u00c0-\u024f\u00bf\u00a1]")
 CJK_RE = re.compile(r"[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]")
 MIN_CONF = 40
 _KO_SPLIT = re.compile(r"(?:[\uac00-\ud7af] ){2,}[\uac00-\ud7af]")
@@ -81,7 +92,11 @@ class Engine:
     def _run(cls, args, data=None, timeout=30):
         kw = {}
         if IS_WIN:
-            kw["creationflags"] = 0x08000000          # CREATE_NO_WINDOW
+            # no console window; below-normal priority so a running game keeps
+            # its frame rate while text is being read
+            kw["creationflags"] = 0x08000000 | 0x00004000
+        elif hasattr(os, "nice"):
+            kw["preexec_fn"] = lambda: os.nice(5)
         return subprocess.run([cls.exe] + args, input=data, capture_output=True,
                               timeout=timeout, env=cls._env(), **kw)
 
@@ -149,6 +164,8 @@ class Item:
     cx1: float = None
     translation: str = None
     skip: bool = False           # numbers/symbols only - leave untouched
+    lang: str = None             # source language (Google code) of this text
+    conf: float = 100.0          # OCR confidence
 
     @property
     def w(self):
@@ -195,7 +212,43 @@ def _prep(img):
     inv = ImageOps.invert(g)
     dark_bg = sum(hist[:128]) > sum(hist[128:])
     raw, other = (inv, g) if dark_bg else (g, inv)
-    return s, {"raw": raw, "norm": _normalize(raw), "alt": _normalize(other)}
+    span = 40 * s                    # longer than any glyph stroke in UI text
+    return s, {"raw": raw, "norm": _unbox(_normalize(raw), span),
+               "alt": _normalize(other)}
+
+
+def _unbox(g, span):
+    """Erase long straight lines (box borders, table rules, diagram
+    connectors). Tesseract treats text joined to such lines as a picture and
+    skips it. Glyph strokes are far shorter than `span`, so text is kept."""
+    w, h = g.size
+    if w < span * 2 and h < span * 2:
+        return g
+    mask = Image.new("L", g.size, 0)
+    dark = g.point(lambda v: 255 if v < 128 else 0)
+    for horiz in (True, False):
+        if (w if horiz else h) < span * 2:
+            continue
+        for shift in (0, span // 2):               # catch lines at any offset
+            src = dark.crop((shift, 0, w, h)) if horiz else dark.crop((0, shift, w, h))
+            sw, sh = src.size
+            nb = (sw if horiz else sh) // span
+            if nb < 1:
+                continue
+            src = src.crop((0, 0, nb * span, sh) if horiz else (0, 0, sw, nb * span))
+            small = src.resize((nb, sh) if horiz else (sw, nb), Image.BOX)
+            runs = small.point(lambda v: 255 if v > 215 else 0)
+            if runs.getbbox() is None:
+                continue
+            m = runs.resize(src.size, Image.NEAREST)
+            mask.paste(255, (shift, 0) if horiz else (0, shift), m)
+    if mask.getbbox() is None:
+        return g
+    from PIL import ImageFilter
+    mask = mask.filter(ImageFilter.MaxFilter(5))
+    out = g.copy()
+    out.paste(255, (0, 0), mask)
+    return out
 
 
 def _line_height(g):
@@ -229,8 +282,152 @@ def _score(rows):
 
 def ocr_lang(tess_lang):
     """CJK models read Latin letters and digits poorly - add English."""
-    return tess_lang + "+eng" if tess_lang in ("chi_sim", "chi_tra", "jpn", "kor") \
-        else tess_lang
+    parts = tess_lang.split("+")
+    if any(p in CJK_TESS for p in parts) and "eng" not in parts:
+        parts.append("eng")
+    return "+".join(parts)
+
+
+def _parts(tess_lang):
+    return set(tess_lang.split("+"))
+
+
+def _is_cjk_ocr(tess_lang):
+    return any(p in CJK_TESS for p in _parts(tess_lang))
+
+
+def _joiner(tess_lang):
+    """How words are joined: no spaces for Chinese/Japanese, spaces otherwise,
+    and per word pair when the capture mixes scripts."""
+    parts = _parts(tess_lang) - {"eng", "spa"}
+    if parts and parts <= NO_SPACE:
+        if len(_parts(tess_lang)) == len(parts):
+            return ""
+
+        def join(words):
+            out = ""
+            for w in words:
+                if out and not (_HAN.search(out[-1]) or _KANA.search(out[-1])) \
+                        or out and not (_HAN.search(w[0]) or _KANA.search(w[0])):
+                    out += " "
+                out += w
+            return out
+        return join
+    return " "
+
+
+def _join(joiner, words):
+    return joiner(words) if callable(joiner) else joiner.join(words)
+
+
+def detect(img):
+    """Which languages are on screen? One quick OCR pass per script, run in
+    parallel, scored by confident characters of that script. Returns a dict:
+    tess (OCR language string), han ('ja' / 'zh-CN' / 'zh-TW' / None),
+    found (Google codes present, in order of amount)."""
+    s, v = _prep(img)
+    best = None
+    for name in ("raw", "alt", "norm"):           # stop once the text is clear
+        probe = v[name]
+        if s > 2:                                  # detection doesn't need full size
+            probe = probe.resize((probe.width * 2 // s, probe.height * 2 // s))
+        res = _detect_pass(probe)
+        if best is None or res[2] > best[2]:
+            best = res
+        if best[2] >= 12:
+            break
+    n, runs, total = best
+    han_all = n["han_ja"] + n["han_chi_sim"] + n["han_chi_tra"]
+    total = max(1, total)
+
+    def present(k, share=0.05):
+        return k >= 3 and k >= share * total
+
+    tess, found = [], []
+    han = None
+    cjk_main = max(n["ko"], n["kana"] + han_all)
+    second = lambda k: 0.2 if k < cjk_main else 0.05
+    if present(n["kana"], second(n["kana"] + han_all)) and n["kana"] >= 2:
+        tess.append("jpn")
+        han = "ja"
+        found.append(("ja", n["kana"] + han_all))
+    elif present(han_all, second(han_all)):
+        zh = "".join(r["text"] for l in ("chi_sim", "chi_tra") for r in runs[l]
+                     if r["conf"] >= 60)
+        ns = sum(ch in _SIMP_ONLY for ch in zh)
+        nt = sum(ch in _TRAD_ONLY for ch in zh)
+        trad = nt > ns if ns + nt else n["han_chi_tra"] > n["han_chi_sim"]
+        tess.append("chi_tra" if trad else "chi_sim")
+        han = "zh-TW" if trad else "zh-CN"
+        found.append((han, han_all))
+    if present(n["ko"], second(n["ko"])):
+        tess.insert(0, "kor")
+        found.append(("ko", n["ko"]))
+    if present(n["latin"]) or not tess:
+        tess.append("spa" if n["accent"] else "eng")
+        found.append(("latin", n["latin"]))
+    found.sort(key=lambda f: -f[1])
+    return {"tess": "+".join(tess), "han": han, "found": [f[0] for f in found],
+            "counts": dict(n)}
+
+
+def _detect_pass(probe):
+    langs = ("spa", "jpn", "kor", "chi_sim", "chi_tra")
+    with ThreadPoolExecutor(len(langs)) as ex:
+        futs = {l: ex.submit(Engine.tsv, probe, l, 11) for l in langs}
+        runs = {}
+        for l, f in futs.items():
+            try:
+                runs[l] = f.result()
+            except Exception:
+                runs[l] = []
+
+    # Every model "reads" every script, so let them compete: each word box
+    # goes to the model that read it most confidently.
+    cands = []
+    for l, rows in runs.items():
+        for r in rows:
+            if r["conf"] >= 50 and any(ch.isalpha() for ch in r["text"]):
+                cands.append((r["conf"], l, r))
+    cands.sort(key=lambda c: -c[0])
+    won = []
+    for conf, l, r in cands:
+        a = r["w"] * r["h"]
+        clash = False
+        for _c, _l, k in won:
+            ix = min(r["x"] + r["w"], k["x"] + k["w"]) - max(r["x"], k["x"])
+            iy = min(r["y"] + r["h"], k["y"] + k["h"]) - max(r["y"], k["y"])
+            if ix > 0 and iy > 0 and ix * iy > 0.4 * min(a, k["w"] * k["h"]):
+                clash = True
+                break
+        if not clash:
+            won.append((conf, l, r))
+    n = Counter()
+    for conf, l, r in won:
+        t = r["text"]
+        if l == "kor":
+            n["ko"] += len(_HANGUL.findall(t))
+        elif l == "jpn":
+            n["kana"] += len(_KANA.findall(t))
+            n["han_ja"] += len(_HAN.findall(t))
+        elif l in ("chi_sim", "chi_tra"):
+            n["han_" + l] += len(_HAN.findall(t))
+        elif conf >= 60:
+            n["latin"] += len(_LATIN.findall(t))
+            n["accent"] += len(_ACCENT.findall(t))
+    han_all = n["han_ja"] + n["han_chi_sim"] + n["han_chi_tra"]
+    return n, runs, n["ko"] + n["kana"] + han_all + n["latin"]
+
+
+def text_lang(text, han=None, default="auto"):
+    """Language of one piece of text from its script (Latin -> 'auto')."""
+    if _HANGUL.search(text):
+        return "ko"
+    if _KANA.search(text):
+        return "ja"
+    if _HAN.search(text):
+        return han or "zh-CN"
+    return default
 
 
 def read_items(img, tess_lang):
@@ -252,13 +449,14 @@ def read_items(img, tess_lang):
             (r["conf"] >= 20 and len(r["text"]) >= 3)]
     if jobs[best][1] == 11:
         _relines(rows)           # sparse mode gives no usable line structure
+    rows += _missed(rows, results, best, jobs)
     for r in rows:
         for k in ("x", "y", "w", "h"):
             r[k] /= s
     rgb = img if img.mode == "RGB" else img.convert("RGB")
-    items = _group(rows, tess_lang, rgb)
+    items = [it for it in _group(rows, tess_lang, rgb) if not _noise(it)]
     for it in items:
-        if tess_lang == "kor":
+        if "kor" in _parts(tess_lang):
             it.text = _KO_SPLIT.sub(lambda m: m.group(0).replace(" ", ""), it.text)
         it.skip = not any(ch.isalpha() for ch in it.text)
     for it in items:
@@ -320,6 +518,12 @@ def _harmonize(items):
         group = [it] if it is not None else []
 
 
+def _noise(it):
+    """A tiny, unsure reading - usually a box corner, arrow head or icon."""
+    n = sum(ch.isalnum() for ch in it.text)
+    return (n <= 2 and it.conf < 75) or (n <= 4 and it.conf < 60)
+
+
 def _junk(t):
     """Stray marks from borders/icons: no letters or digits at all."""
     return not any(ch.isalnum() for ch in t)
@@ -329,8 +533,36 @@ def _suspect(r, tess_lang):
     """A CJK model 'reading' a short Latin word with low confidence is almost
     always a misread complex glyph (e.g. 繼續 -> 'BR')."""
     t = r["text"]
-    return (tess_lang in NO_SPACE or tess_lang == "kor") and t.isascii() and \
+    return _is_cjk_ocr(tess_lang) and t.isascii() and \
         len(t) <= 3 and not t.isdigit() and r["conf"] < 70
+
+
+def _missed(rows, results, best, jobs):
+    """Confident words that the chosen reading skipped but another one found
+    (e.g. white text on a coloured button, read only in reverse polarity)."""
+    def overlaps(r, others):
+        a = r["w"] * r["h"]
+        for k in others:
+            ix = min(r["x"] + r["w"], k["x"] + k["w"]) - max(r["x"], k["x"])
+            iy = min(r["y"] + r["h"], k["y"] + k["h"]) - max(r["y"], k["y"])
+            if ix > 0 and iy > 0 and ix * iy > 0.3 * min(a, k["w"] * k["h"]):
+                return True
+        return False
+    taken, extra = list(rows), []
+    for i, res in enumerate(results):
+        if i == best:
+            continue
+        add = [dict(r) for r in res if r["conf"] >= 70 and
+               sum(ch.isalnum() for ch in r["text"]) >= 2 and not overlaps(r, taken)]
+        if not add:
+            continue
+        if jobs[i][1] == 11:
+            _relines(add)
+        for r in add:
+            r["block"] += 1000 * (i + 1)          # keep their lines separate
+        taken += add
+        extra += add
+    return extra
 
 
 def _relines(rows):
@@ -380,13 +612,23 @@ def _gap_inked(gray, x0, x1, y0, y1):
     hist = band.histogram()
     med = _pct(hist, 0.5)
     px = band.load()
-    cols = sum(1 for x in range(band.width)
-               if any(abs(px[x, y] - med) > 70 for y in range(band.height)))
+    H = band.height
+    lo, hi = max(1, 0.08 * H), 0.85 * H
+
+    # Glyph ink covers part of a column and changes from column to column. A
+    # filled box edge covers the whole column; a connector or border line is
+    # the same thin sliver in every column - neither is text.
+    cols, prev = 0, None
+    for x in range(band.width):
+        rows = tuple(y for y in range(H) if abs(px[x, y] - med) > 70)
+        if lo <= len(rows) <= hi and rows != prev:
+            cols += 1
+        prev = rows
     return cols >= 0.25 * band.width
 
 
 def _group(rows, lang, rgb):
-    joiner = "" if lang in NO_SPACE else " "
+    joiner = _joiner(lang)
     gray = rgb.convert("L")
     lines = OrderedDict()
     for r in rows:
@@ -531,8 +773,10 @@ def _seg(words, joiner):
     y0 = min(w["y"] for w in words)
     x1 = max(w["x"] + w["w"] for w in words)
     y1 = max(w["y"] + w["h"] for w in words)
-    text = joiner.join(w["text"] for w in words)
-    return Item(x0, y0, x1, y1, text, y1 - y0)
+    text = _join(joiner, [w["text"] for w in words])
+    it = Item(x0, y0, x1, y1, text, y1 - y0)
+    it.conf = sum(w["conf"] for w in words) / len(words)
+    return it
 
 
 def _continues(a, b):
@@ -560,11 +804,11 @@ def _merge(run, joiner):
     parts = []
     for i, it in enumerate(run):
         t = it.text
-        if parts and joiner and parts[-1].endswith("-") and t[:1].islower():
+        if parts and joiner != "" and parts[-1].endswith("-") and t[:1].islower():
             parts[-1] = parts[-1][:-1] + t
             continue
         parts.append(t)
-    text = joiner.join(parts)
+    text = _join(joiner, parts)
     it = Item(min(i.x0 for i in run), min(i.y0 for i in run),
               max(i.x1 for i in run), max(i.y1 for i in run),
               text, _med([i.h for i in run]), kind="prose", n_lines=len(run))
@@ -873,27 +1117,195 @@ def translate(texts, src, dst):
     return results, err
 
 
-def process(img, src_name, dst_name, progress=None):
-    """OCR + translate. Returns (items, error). Items keep .translation."""
-    tess, src = LANGUAGES[src_name]
+# ------------------------------------------------------------ AI engine
+AI_URL = "https://api.anthropic.com/v1/messages"
+AI_MODEL = "claude-haiku-5-5"
+STYLES = ("literal", "natural", "conversational", "professional", "localized")
+_STYLE_RULES = {
+    "literal": "Literal: stay as close to the source wording and sentence structure "
+               "as the target language allows. Keep every detail; add nothing, "
+               "drop nothing, don't paraphrase.",
+    "natural": "Natural: fluent text a native speaker would write, with the same "
+               "meaning and tone as the source.",
+    "conversational": "Conversational: relaxed everyday spoken language, the way "
+                      "friends talk. Contractions and casual phrasing are fine.",
+    "professional": "Professional: polished, formal, business-appropriate "
+                    "register.",
+    "localized": "Localized: adapt for a native reader of the target language - use "
+                 "local equivalents for idioms, jokes and cultural references, and "
+                 "local conventions for dates, numbers and units.",
+}
+LANG_NAMES = {"en": "English", "zh-CN": "Simplified Chinese",
+              "zh-TW": "Traditional Chinese", "es": "Spanish", "ko": "Korean",
+              "ja": "Japanese", "auto": None}
+_AI_SYSTEM = """You translate text captured from a user's screen: a game, app, \
+web page, document, chat or video. You get a JSON list of text segments from ONE \
+screen, in reading order. Together they are the context.
+
+Rules:
+1. Translate every segment into {target}. Read all segments first: use them to \
+understand the scene, who is speaking, and what ambiguous words mean.
+2. Translate meaning, sentence by sentence. A segment may continue the one before \
+it; keep the sentence coherent across segments.
+3. Keep character names, product and brand names, place names, technical terms, \
+commands, code, numbers and units correct and consistent. Use the established \
+{target} name when one is well known; otherwise keep the name as written (or the \
+usual transliteration).
+4. Idioms, slang, sarcasm, humour, wordplay and cultural expressions must keep \
+their meaning and effect in {target}, not just their words (in the literal style, \
+translate faithfully instead).
+5. A segment that is already in {target}, or is only a name, number, code or \
+symbol, is returned unchanged.
+6. Each translation is drawn back in the space of the original, so keep it about \
+as long as the original where you can. One output per segment, same order, no \
+line breaks, no notes.
+
+Style - {style}
+
+Reply with only JSON: {{"translations": ["...", ...]}}"""
+
+
+def _ai_call(texts, src, dst, style, key, model, timeout):
+    target = LANG_NAMES.get(dst, dst)
+    src_name = LANG_NAMES.get(src)
+    payload = json.dumps(texts, ensure_ascii=False)
+    user = (f"Source language: {src_name or 'detect it (segments may be in different languages)'}\n"
+            f"Target language: {target}\n\nSegments:\n{payload}")
+    body = json.dumps({
+        "model": model,
+        "max_tokens": min(8192, 512 + 4 * len(payload)),
+        "system": _AI_SYSTEM.format(target=target, style=_STYLE_RULES[style]),
+        "messages": [{"role": "user", "content": user}],
+    }).encode("utf-8")
+    req = urllib.request.Request(AI_URL, data=body, headers={
+        "x-api-key": key, "anthropic-version": "2023-06-01",
+        "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        js = json.loads(r.read().decode("utf-8"))
+    text = "".join(b.get("text", "") for b in js.get("content", [])
+                   if b.get("type") == "text")
+    a, b = text.find("{"), text.rfind("}")
+    out = json.loads(text[a:b + 1]).get("translations") if a >= 0 and b > a else None
+    if not isinstance(out, list) or len(out) != len(texts):
+        raise TranslateError("unexpected reply", "failed", name="AI reply")
+    return [" ".join(str(t).split()) for t in out]
+
+
+def ai_translate(texts, src, dst, style="natural", key="", model=AI_MODEL,
+                 timeout=45):
+    """Context-aware translation with Claude (the user's own API key).
+    Returns (results, TranslateError or None) like translate()."""
+    if not key:
+        return [None] * len(texts), TranslateError("no API key", "ai_key")
+    texts = [" ".join(t.split()) for t in texts]
+    style = style if style in STYLES else "natural"
+    ck = ("ai", model, style, src, dst, tuple(texts))
+    hit = _cache_get(ck)
+    if hit is not None:
+        return list(hit), None
+    # one request per ~3000 characters, so very large captures stay fast
+    chunks, cur, size = [], [], 0
+    for i, t in enumerate(texts):
+        if cur and size + len(t) > 3000:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append(i)
+        size += len(t)
+    if cur:
+        chunks.append(cur)
+    results = [None] * len(texts)
+    try:
+        with ThreadPoolExecutor(min(3, len(chunks))) as ex:
+            futs = [(c, ex.submit(_ai_call, [texts[i] for i in c], src, dst, style,
+                                  key, model, timeout)) for c in chunks]
+            for c, f in futs:
+                for i, tr in zip(c, f.result()):
+                    results[i] = tr
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            return results, TranslateError("API key was not accepted", "ai_key")
+        if e.code in (429, 529):
+            return results, TranslateError("AI service busy", "busy")
+        return results, _friendly(e)
+    except Exception as e:
+        return results, _friendly(e)
+    _cache_put(ck, tuple(results))
+    return results, None
+
+
+def _same(a, b):
+    norm = lambda t: re.sub(r"[\s\W_]+", "", t).casefold()
+    return norm(a) == norm(b)
+
+
+def process(img, src_name, dst_name, progress=None, engine="google",
+            style="natural", key="", model=AI_MODEL):
+    """OCR + translate. Returns (items, error). Items keep .translation.
+    src_name may be AUTO: the languages are detected, and a screen that mixes
+    languages is translated piece by piece. Text already in the target
+    language is left untouched."""
     _, dst = LANGUAGES[dst_name]
     if progress:
         progress("reading")
+    if src_name == AUTO:
+        det = detect(img)
+        tess, han, src = det["tess"], det["han"], "auto"
+    else:
+        tess, src = LANGUAGES[src_name]
+        han = src if src in ("ja", "zh-CN", "zh-TW") else None
     items = read_items(img, tess)
-    todo = [it for it in items if not it.skip]
+    todo = []
+    for it in items:
+        if it.skip:
+            continue
+        it.lang = text_lang(it.text, han, src) if src == "auto" else src
+        if it.lang == dst:
+            it.skip = True               # already in the target language
+            continue
+        todo.append(it)
     if not todo:
         return items, None
     if progress:
         progress("translating")
-    res, err = translate([it.text for it in todo], src, dst)
+    texts = [it.text for it in todo]
+    err = None
+    res = None
+    if engine == "claude":
+        res, err = ai_translate(texts, src, dst, style, key, model)
+        if err is not None:
+            failed = [i for i, r in enumerate(res) if r is None]
+            g, gerr = _google_groups([todo[i] for i in failed], dst)
+            for i, r in zip(failed, g):
+                res[i] = r
+            err = TranslateError(str(err), "ai_fallback", reason=err.code) \
+                if gerr is None else gerr
+    else:
+        res, err = _google_groups(todo, dst)
     latin_dst = dst not in ("zh-CN", "zh-TW", "ja", "ko")
     for it, tr in zip(todo, res):
+        if tr and _same(tr, it.text):    # e.g. English text on an "auto" screen
+            it.skip = True
+            continue
         if tr and latin_dst and tr[0].islower():
             first = it.text.strip()[:1]
             if not first.isalpha() or not first.islower():   # caseless or capital
                 tr = tr[0].upper() + tr[1:]
         it.translation = tr
     return items, err
+
+
+def _google_groups(items, dst):
+    """Google/backup translation, one batch per source language."""
+    groups = OrderedDict()
+    for i, it in enumerate(items):
+        groups.setdefault(getattr(it, "lang", None) or "auto", []).append(i)
+    res, err = [None] * len(items), None
+    for lang, idx in groups.items():
+        out, e = translate([items[i].text for i in idx], lang, dst)
+        for i, r in zip(idx, out):
+            res[i] = r
+        err = err or e
+    return res, err
 
 
 # =========================================================================== #

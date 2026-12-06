@@ -24,7 +24,7 @@ Send them to Claude, or build the package yourself from this folder:
 python build_msix.py --name "<Name>" --publisher "<Publisher>" --publisher-display-name "<PublisherDisplayName>" --exe ..\SnapTranslate.exe
 ```
 
-The package appears in `out\SnapTranslate_2.2.0.0_x64.msix`.
+The package appears in `out\SnapTranslate_2.3.0.0_x64.msix`.
 
 ## Step 3 – Start a submission
 
@@ -47,7 +47,7 @@ In the app's page, click **Start submission** and fill in each section.
 Answer the questionnaire: it's a utility, with no violence, no purchases inside the app, and no location. When asked whether users can share content or communicate, answer **No**. It should come out **3+ / Everyone**.
 
 ### Packages
-Drag in `out\SnapTranslate_2.2.0.0_x64.msix`. Device family: **Desktop** only.
+Drag in `out\SnapTranslate_2.3.0.0_x64.msix`. Device family: **Desktop** only.
 
 ### Store listings
 
@@ -56,13 +56,7 @@ The package lists six interface languages, so Partner Center may show six listin
 - **Description:** the full description
 - **What's new in this version:** the release note
 - **Product features:** the feature lines, one per box
-- **Screenshots:** at least 1, up to 10, PNG, 1366×768 or larger. You can reuse the same images for every language. Take them on your PC with **Win+Shift+S → Window** or **Full screen** mode, then paste into Paint and save as PNG. Good shots:
-  1. A Japanese, Korean or Chinese web page with the English translation overlaid on part of it.
-  2. The same idea the other way: an English page translated into Spanish or Chinese.
-  3. The magnifier open over small translated text.
-  4. The main SnapTranslate window with the File menu or 🌐 Language menu open.
-
-  Close other windows and pick a clean page first; on your wide monitor, use Window mode so the image isn't extremely wide.
+- **Screenshots:** the 8 PNGs in `listing/screenshots/` (1920×1080, real captures of the app). Reuse the same images for every language. To remake them, close SnapTranslate and double-click `STORESHOTS.bat` (about a minute, hands off the mouse).
 - **Store logos:** `listing/StoreLogo-300x300.png` for the 1:1 app tile icon
 - **Short description** and **Search terms:** from the same file
 
@@ -81,6 +75,8 @@ How to test:
 4. The Spanish translation appears on top of the original text. Press Esc to close it.
 
 Translation needs an internet connection. Text recognition runs locally.
+Optional: Settings > Translation engine > Claude AI uses the user's own Anthropic
+API key (no key is built in); it is off by default and not needed for testing.
 The global hotkeys are registered with RegisterHotKey. The app does not log keystrokes.
 "Donate to author" opens a PayPal page in the browser; there are no purchases inside the app.
 ```
@@ -97,7 +93,7 @@ It also needs full trust for its core function, which UWP APIs cannot provide:
 3. Local text recognition: it runs the bundled Tesseract OCR engine as a child process on the captured image.
 4. Overlay windows: it draws the translation in borderless topmost windows exactly over the original text.
 
-Only the recognized text is sent over HTTPS to a translation service (Google Translate, or MyMemory as a fallback). No screenshots, accounts, analytics or tracking.
+Only the recognized text is sent over HTTPS to a translation service (Google Translate, or MyMemory as a fallback; or Anthropic's API if the user turns on the optional Claude AI engine with their own API key). No screenshots, accounts, analytics or tracking.
 Privacy policy: https://github.com/MeDavid16/SnapTranslate/blob/main/PRIVACY.md
 ```
 

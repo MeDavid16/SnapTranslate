@@ -144,6 +144,107 @@ def translate_tests(R):
             f"{(time.time() - t) * 1000:.1f} ms")
 
 
+def feature_tests(R):
+    """Auto-detect, mixed languages, AI engine (mocked), key storage."""
+    R.log("== Auto-detect and mixed languages")
+    want = {"English": "latin", "Spanish": "latin", "Korean": "ko", "Japanese": "ja",
+            "Chinese (Simplified)": "zh-CN", "Chinese (Traditional)": "zh-TW"}
+    for lang, code in want.items():
+        hits, times = 0, []
+        for sc in ("article", "menu", "table"):
+            img, _ = scenes.make_scene(sc, lang)
+            t = time.time()
+            d = core.detect(img)
+            times.append(time.time() - t)
+            top = d["found"][0] if d["found"] else None
+            hits += top == code or (code == "zh-TW" and top == "zh-CN")
+        R.check(f"detects {lang}", hits >= 2,
+                f"{hits}/3 correct, avg {sum(times) / len(times) * 1000:.0f} ms")
+    a = scenes.make_scene("article", "Korean")[0]
+    b = scenes.make_scene("menu", "English")[0]
+    mixed = Image.new("RGB", (max(a.width, b.width), a.height + b.height), "white")
+    mixed.paste(a, (0, 0))
+    mixed.paste(b, (0, a.height))
+    real_tr = core.translate
+    calls = []
+
+    def fake_tr(texts, src, dst):
+        calls.append(src)
+        return ["[" + dst + "] " + t for t in texts], None
+    core.translate = fake_tr
+    try:
+        items, err = core.process(mixed, core.AUTO, "Japanese")
+        langs = sorted({it.lang for it in items if not it.skip})
+        R.check("mixed Korean + English screen", langs == ["auto", "ko"] and
+                set(calls) == {"ko", "auto"}, f"{langs}, batches {calls}")
+        calls.clear()
+        items, err = core.process(scenes.make_scene("menu", "Korean")[0], core.AUTO,
+                                  "Korean")
+        ko = [it for it in items if core._HANGUL.search(it.text)]
+        R.check("text already in the target language is left alone",
+                ko and not any(it.translation for it in ko), f"{len(ko)} Korean items")
+
+        # AI engine with a fake service
+        R.log("== AI translation (simulated service)")
+        seen = {}
+        real_call = core._ai_call
+
+        def fake_call(texts, src, dst, style, key, model, timeout):
+            seen.update(texts=list(texts), style=style, dst=dst, src=src,
+                        system=core._AI_SYSTEM.format(
+                            target=core.LANG_NAMES[dst], style=core._STYLE_RULES[style]))
+            return ["<" + style + "> " + t for t in texts]
+        core._ai_call = fake_call
+        core._cache.clear()
+        img = scenes.make_scene("article", "Spanish")[0]
+        for style in core.STYLES:
+            items, err = core.process(img, "Spanish", "English", engine="claude",
+                                      style=style, key="test-key")
+            done = [it for it in items if it.translation]
+            R.check(f"AI style {style}", err is None and done and all(
+                it.translation.startswith("<" + style + ">") for it in done) and
+                    style.capitalize() in seen.get("system", ""),
+                    f"{len(done)} segments")
+        R.check("AI gets the whole screen as one context",
+                len(seen.get("texts", [])) >= 3, f"{len(seen.get('texts', []))} segments")
+        sysmsg = seen.get("system", "")
+        R.check("AI keeps names, terms and idioms (prompt)",
+                all(w in sysmsg for w in ("names", "technical terms", "Idioms",
+                                          "sarcasm", "context")))
+        core._cache.clear()
+        items, err = core.process(mixed, core.AUTO, "English", engine="claude",
+                                  style="natural", key="k")
+        R.check("AI handles a mixed-language screen in one request",
+                err is None and seen.get("src") == "auto", seen.get("src"))
+
+        def bad_key(*a, **k):
+            raise urllib.error.HTTPError(core.AI_URL, 401, "unauthorized", {}, None)
+        core._ai_call = bad_key
+        core._cache.clear()
+        items, err = core.process(img, "Spanish", "English", engine="claude",
+                                  style="natural", key="bad")
+        R.check("AI failure falls back to Google", err is not None and
+                err.code == "ai_fallback" and any(it.translation for it in items),
+                getattr(err, "code", None))
+
+        def wrong_count(*a, **k):
+            raise core.TranslateError("unexpected reply", "failed", name="AI reply")
+        core._ai_call = wrong_count
+        core._cache.clear()
+        items, err = core.process(img, "Spanish", "English", engine="claude", key="k")
+        R.check("malformed AI reply handled", any(it.translation for it in items))
+        core._ai_call = real_call
+    finally:
+        core.translate = real_tr
+        core._cache.clear()
+
+    st = sys.modules.get("snaptranslate") or sys.modules.get("__main__")
+    if st is not None and hasattr(st, "protect"):
+        enc = st.protect("sk-ant-test-123")
+        R.check("API key stored encrypted", "sk-ant" not in enc and
+                st.unprotect(enc) == "sk-ant-test-123", enc.split(":")[0])
+
+
 def render_tests(R, outdir):
     R.log("== Full pipeline renders (see renders folder)")
     d = os.path.join(outdir, "renders")
@@ -209,8 +310,10 @@ def gui_tests(app, R, outdir):
         except Exception:
             pass
     R.check("menu bar has Donate", any("Donate" in l for l in labels), str(labels))
-    R.check("window is compact", root.winfo_width() <= 480 and root.winfo_height() <= 260,
-            f"{root.winfo_width()}x{root.winfo_height()}")
+    k = getattr(app, "k", 1.0)
+    R.check("window is compact", root.winfo_width() <= 500 * k and
+            root.winfo_height() <= 300 * k,
+            f"{root.winfo_width()}x{root.winfo_height()} at x{k:.2f}")
     app.v_src.set("Spanish")
     app.v_dst.set("English")
     app._langs_changed()
@@ -331,6 +434,89 @@ def gui_tests(app, R, outdir):
         c.close()
     app.v_display.set("overlay")
     app._display_changed()
+
+    # 2b. display views
+    R.log("== Display views")
+    vscene = scenes.make_scene("menu", "Spanish")[0]
+    yield from capture_cycle(vscene)
+    if app.overlays:
+        ov = app.overlays[0]
+        region = (ov.win.winfo_rootx(), ov.win.winfo_rooty(),
+                  ov.win.winfo_rootx() + ov.win.winfo_width(),
+                  ov.win.winfo_rooty() + ov.win.winfo_height())
+        R.check("View menu on toolbar", hasattr(ov, "btn_view"))
+        for view in ("side", "stacked", "original", "card", "overlay"):
+            app.after_idle_view(view)
+            yield 250
+            o = app.overlays[0] if app.overlays else None
+            if view == "card":
+                R.check("view: text card", isinstance(o, st.Card))
+                continue
+            ok = isinstance(o, st.Overlay) and o.view == view
+            if ok and view in ("side", "stacked"):
+                o.win.update()
+                x0, y0 = o.win.winfo_rootx(), o.win.winfo_rooty()
+                x1, y1 = x0 + o.win.winfo_width(), y0 + o.win.winfo_height()
+                apart = x0 >= region[2] or x1 <= region[0] or y0 >= region[3] or \
+                    y1 <= region[1]
+                ok = apart
+                o.job.rendered.crop(o.box).save(os.path.join(outdir, f"gui_view_{view}.png"))
+            if ok and view == "original":
+                ok = o.showing_original
+            R.check(f"view: {view}", ok, f"{getattr(o, 'view', None)}")
+        R.check("view choice remembered", app.s["display"] == "overlay")
+        app.close_results()
+
+    # 2c. auto-detect + style dropdown + AI engine (simulated)
+    R.log("== Auto-detect, styles, AI engine")
+    R.check("From list offers Auto-detect",
+            app.cb_src.cget("values")[0] == i18n.lang_name(core.AUTO))
+    R.check("Style dropdown has 5 styles", len(app.cb_tstyle.cget("values")) == 5)
+    app.v_src.set(core.AUTO)
+    app.v_dst.set("English")
+    app._langs_changed()
+    yield from capture_cycle(scenes.make_scene("article", "Japanese")[0])
+    R.check("GUI Auto-detect (Japanese) -> English", bool(app.overlays),
+            app.v_status.get())
+    app.close_results()
+    app.swap()
+    R.check("swap is refused with Auto-detect", app.v_src.get() == core.AUTO)
+    orig_ask = st.messagebox.askyesno
+    st.messagebox.askyesno = lambda *a, **k: False
+    app.cb_tstyle.current(core.STYLES.index("professional"))
+    app._tstyle_changed()
+    R.check("style needs AI: declining keeps Natural", app.s["tstyle"] == "natural")
+    st.messagebox.askyesno = orig_ask
+    dlg = st.AISettings(app)
+    yield 100
+    dlg.v_key.set("sk-ant-test")
+    dlg.v_use.set(True)
+    dlg.save()
+    R.check("AI settings saved (encrypted)", app.s["engine"] == "claude" and
+            "sk-ant" not in app.s["ai_key"] and app.ai_key() == "sk-ant-test")
+    R.check("engine shown in the window", app.lbl_engine.cget("text") == "Claude AI")
+    real_call = core._ai_call
+    core._ai_call = lambda texts, *a, **k: ["AI: " + t for t in texts]
+    core._cache.clear()
+    app.cb_tstyle.current(core.STYLES.index("conversational"))
+    app._tstyle_changed()
+    R.check("style chosen with AI on", app.s["tstyle"] == "conversational")
+    app.v_src.set("Spanish")
+    app._langs_changed()
+    yield from capture_cycle(scenes.make_scene("menu", "Spanish")[0])
+    tr = [it.translation for it in app.last_job.items if it.translation] \
+        if app.last_job else []
+    R.check("capture uses AI engine", tr and all(t.startswith("AI: ") for t in tr),
+            str(tr[:2]))
+    app.close_results()
+    core._ai_call = real_call
+    core._cache.clear()
+    app.s["engine"], app.s["ai_key"], app.s["tstyle"] = "google", "", "natural"
+    app.v_engine.set("google")
+    app._engine_text()
+    app._sync_combos()
+    app.v_src.set("Spanish")
+    app._langs_changed()
 
     # 3. every language through the GUI
     for lang in scenes.SAMPLES:
@@ -540,7 +726,7 @@ def run(App, outdir):
     R.log(f"SnapTranslate self-test  {time.strftime('%Y-%m-%d %H:%M')}  "
           f"python {sys.version.split()[0]}")
     R.log(f"memory at start: {rss_mb():.0f} MB")
-    for fn in (engine_tests, ocr_tests, translate_tests):
+    for fn in (engine_tests, ocr_tests, translate_tests, feature_tests):
         try:
             fn(R)
         except Exception:

@@ -36,9 +36,15 @@ _S = {
     "hotkey.off": ("Off", "关闭", "關閉", "Desactivado", "끄기", "オフ"),
     "set.show": ("Show translation", "翻译显示方式", "翻譯顯示方式",
                  "Mostrar traducción", "번역 표시 방식", "翻訳の表示"),
-    "show.overlay": ("Over the original text", "覆盖在原文上", "覆蓋在原文上",
-                     "Sobre el texto original", "원문 위에 겹쳐서",
-                     "元の文字の上に重ねる"),
+    "show.overlay": ("Replace the text in place", "原位替换文字", "原位替換文字",
+                     "Reemplazar el texto en su lugar", "원래 자리에서 바꾸기",
+                     "その場で置き換える"),
+    "show.side": ("Side by side", "并排显示", "並排顯示", "Lado a lado", "나란히 보기",
+                  "横に並べる"),
+    "show.stacked": ("Stacked (above or below)", "上下堆叠", "上下堆疊",
+                     "Apilado (arriba o abajo)", "위아래로 보기", "上下に並べる"),
+    "show.original": ("Original only", "仅原文", "僅原文", "Solo el original", "원문만",
+                      "原文のみ"),
     "show.card": ("In a text card below the area", "在区域下方的文字卡片中",
                   "在區域下方的文字卡片中", "En una tarjeta de texto debajo del área",
                   "영역 아래 텍스트 카드로", "範囲の下のテキストカードに"),
@@ -71,6 +77,132 @@ _S = {
     "help.about": ("About {app}", "关于 {app}", "關於 {app}", "Acerca de {app}",
                    "{app} 정보", "{app} について"),
     # ----------------------------------------------------------- main window
+    "lang.Auto": ("Auto-detect", "自动检测", "自動偵測", "Detectar idioma", "자동 감지",
+                  "自動検出"),
+    "body.style": ("Style", "风格", "風格", "Estilo", "스타일", "スタイル"),
+    "tstyle.literal": ("Literal", "直译", "直譯", "Literal", "직역", "直訳"),
+    "tstyle.natural": ("Natural", "自然", "自然", "Natural", "자연스럽게", "自然"),
+    "tstyle.conversational": ("Conversational", "口语", "口語", "Conversacional",
+                              "대화체", "会話調"),
+    "tstyle.professional": ("Professional", "正式", "正式", "Profesional", "격식체",
+                            "ビジネス"),
+    "tstyle.localized": ("Localized", "本地化", "在地化", "Localizado", "현지화",
+                         "ローカライズ"),
+    "bar.view": ("View", "视图", "檢視", "Vista", "보기", "表示"),
+    "set.engine": ("Translation engine", "翻译引擎", "翻譯引擎", "Motor de traducción",
+                   "번역 엔진", "翻訳エンジン"),
+    "engine.google": ("Google Translate (free)", "Google 翻译（免费）",
+                      "Google 翻譯（免費）", "Google Translate (gratis)",
+                      "Google 번역 (무료)", "Google 翻訳（無料）"),
+    "engine.claude": ("Claude AI – understands context (your API key)",
+                      "Claude AI – 理解上下文（使用您的 API 密钥）",
+                      "Claude AI – 理解上下文（使用您的 API 金鑰）",
+                      "Claude AI – entiende el contexto (tu clave de API)",
+                      "Claude AI – 문맥 이해 (내 API 키)",
+                      "Claude AI – 文脈を理解（自分の API キー）"),
+    "set.ai": ("AI translation settings…", "AI 翻译设置…", "AI 翻譯設定…",
+               "Ajustes de traducción con IA…", "AI 번역 설정…", "AI 翻訳の設定…"),
+    "ai.title": ("AI translation", "AI 翻译", "AI 翻譯", "Traducción con IA", "AI 번역",
+                 "AI 翻訳"),
+    "ai.intro": (
+        "Claude AI reads the whole capture before translating, so names, terms, "
+        "jokes and idioms come out right, and it follows the style you pick "
+        "(literal, natural, conversational, professional or localized).\n\n"
+        "It uses your own Anthropic API key. Anthropic bills you per use – usually "
+        "a fraction of a cent per capture. The text of each capture is sent to "
+        "Anthropic; screenshots never leave your PC.",
+        "Claude AI 会先阅读整个截取区域再翻译，因此人名、术语、笑话和习语都能译得准确，"
+        "并可按您选择的风格翻译（直译、自然、口语、正式或本地化）。\n\n"
+        "它使用您自己的 Anthropic API 密钥，由 Anthropic 按用量收费，通常每次不到一美分。"
+        "每次截取的文字会发送给 Anthropic；截图不会离开您的电脑。",
+        "Claude AI 會先閱讀整個擷取區域再翻譯，因此人名、術語、笑話和慣用語都能譯得準確，"
+        "並可依您選擇的風格翻譯（直譯、自然、口語、正式或在地化）。\n\n"
+        "它使用您自己的 Anthropic API 金鑰，由 Anthropic 依用量收費，通常每次不到一美分。"
+        "每次擷取的文字會傳送給 Anthropic；螢幕截圖不會離開您的電腦。",
+        "Claude AI lee toda la captura antes de traducir, así que los nombres, términos, "
+        "chistes y modismos salen bien, y sigue el estilo que elijas (literal, natural, "
+        "conversacional, profesional o localizado).\n\n"
+        "Usa tu propia clave de API de Anthropic. Anthropic te cobra por uso, normalmente "
+        "una fracción de centavo por captura. El texto de cada captura se envía a "
+        "Anthropic; las capturas de pantalla nunca salen de tu PC.",
+        "Claude AI는 번역하기 전에 캡처 전체를 읽기 때문에 이름, 용어, 농담, 관용어를 "
+        "정확하게 옮기고, 선택한 스타일(직역, 자연스럽게, 대화체, 격식체, 현지화)을 따릅니다.\n\n"
+        "본인의 Anthropic API 키를 사용하며, Anthropic이 사용량에 따라 요금을 청구합니다"
+        "(보통 캡처당 1센트 미만). 각 캡처의 텍스트가 Anthropic으로 전송되며, "
+        "스크린샷은 PC 밖으로 나가지 않습니다.",
+        "Claude AI は翻訳の前にキャプチャ全体を読むので、名前・用語・ジョーク・慣用句を"
+        "正しく訳し、選んだスタイル（直訳・自然・会話調・ビジネス・ローカライズ）に従います。\n\n"
+        "ご自身の Anthropic API キーを使い、料金は Anthropic から使用量に応じて請求されます"
+        "（通常 1 回あたり 1 セント未満）。各キャプチャの文字は Anthropic に送信されますが、"
+        "スクリーンショットが PC の外に出ることはありません。"),
+    "ai.key": ("API key", "API 密钥", "API 金鑰", "Clave de API", "API 키", "API キー"),
+    "ai.show": ("Show", "显示", "顯示", "Mostrar", "표시", "表示"),
+    "ai.get": ("Get a key…", "获取密钥…", "取得金鑰…", "Obtener una clave…",
+               "키 발급받기…", "キーを取得…"),
+    "ai.test": ("Test key", "测试密钥", "測試金鑰", "Probar la clave", "키 테스트",
+                "キーをテスト"),
+    "ai.testing": ("Testing…", "正在测试…", "正在測試…", "Probando…", "테스트 중…",
+                   "テスト中…"),
+    "ai.ok": ("The key works.", "密钥可以使用。", "金鑰可以使用。", "La clave funciona.",
+              "키가 작동합니다.", "キーは有効です。"),
+    "ai.bad": ("That key didn't work: {e}", "该密钥无法使用：{e}", "此金鑰無法使用：{e}",
+               "Esa clave no funcionó: {e}", "이 키를 사용할 수 없습니다: {e}",
+               "このキーは使えません：{e}"),
+    "ai.use": ("Use Claude AI for translation", "使用 Claude AI 翻译",
+               "使用 Claude AI 翻譯", "Usar Claude AI para traducir",
+               "번역에 Claude AI 사용", "翻訳に Claude AI を使う"),
+    "ai.need_key": ("Enter your API key first.", "请先输入您的 API 密钥。",
+                    "請先輸入您的 API 金鑰。", "Primero escribe tu clave de API.",
+                    "먼저 API 키를 입력하세요.", "先に API キーを入力してください。"),
+    "btn.save": ("Save", "保存", "儲存", "Guardar", "저장", "保存"),
+    "btn.cancel": ("Cancel", "取消", "取消", "Cancelar", "취소", "キャンセル"),
+    "ask.style_needs_ai": (
+        "Translation styles use Claude AI, which understands context. Google "
+        "Translate has a single style.\n\nSet up AI translation now?",
+        "翻译风格需要使用能理解上下文的 Claude AI，Google 翻译只有一种风格。\n\n现在设置 AI 翻译吗？",
+        "翻譯風格需要使用能理解上下文的 Claude AI，Google 翻譯只有一種風格。\n\n現在設定 AI 翻譯嗎？",
+        "Los estilos de traducción usan Claude AI, que entiende el contexto. Google "
+        "Translate tiene un solo estilo.\n\n¿Configurar la traducción con IA ahora?",
+        "번역 스타일은 문맥을 이해하는 Claude AI로 동작합니다. Google 번역은 스타일이 "
+        "하나뿐입니다.\n\n지금 AI 번역을 설정할까요?",
+        "翻訳スタイルは文脈を理解する Claude AI で使えます。Google 翻訳のスタイルは "
+        "1 つだけです。\n\n今すぐ AI 翻訳を設定しますか？"),
+    "err.ai_key": ("Claude AI didn't accept the API key – check it in Settings.",
+                   "Claude AI 未接受 API 密钥，请在“设置”中检查。",
+                   "Claude AI 未接受 API 金鑰，請在「設定」中檢查。",
+                   "Claude AI no aceptó la clave de API; revísala en Ajustes.",
+                   "Claude AI가 API 키를 받아들이지 않았습니다. 설정에서 확인하세요.",
+                   "Claude AI が API キーを受け付けませんでした。設定を確認してください。"),
+    "err.ai_fallback": ("Claude AI was unavailable, so Google Translate was used.",
+                        "Claude AI 暂时无法使用，已改用 Google 翻译。",
+                        "Claude AI 暫時無法使用，已改用 Google 翻譯。",
+                        "Claude AI no estaba disponible; se usó Google Translate.",
+                        "Claude AI를 사용할 수 없어 Google 번역을 사용했습니다.",
+                        "Claude AI が使えなかったため、Google 翻訳を使いました。"),
+    "toast.no_text_any": ("No text found in this area.", "此区域中没有找到文字。",
+                          "此區域中沒有找到文字。", "No se encontró texto en esta área.",
+                          "이 영역에서 텍스트를 찾지 못했습니다.",
+                          "この範囲に文字が見つかりませんでした。"),
+    "toast.nothing_any": ("Everything here is already in your language.",
+                          "这里的内容已经是您的语言。", "這裡的內容已經是您的語言。",
+                          "Todo aquí ya está en tu idioma.",
+                          "여기 있는 내용은 이미 내 언어입니다.",
+                          "ここはすでにあなたの言語です。"),
+    "status.swap_auto": ("Choose a source language to swap.", "请先选择源语言再交换。",
+                         "請先選擇來源語言再交換。",
+                         "Elige un idioma de origen para intercambiar.",
+                         "바꾸려면 원본 언어를 선택하세요.",
+                         "入れ替えるには元の言語を選んでください。"),
+    "toast.view_nofit": ("Not enough room for that view here – showing it in place.",
+                         "这里空间不足，改为原位显示。", "這裡空間不足，改為原位顯示。",
+                         "No hay espacio para esa vista aquí; se muestra en su lugar.",
+                         "여기에는 공간이 부족해 원래 자리에 표시합니다.",
+                         "ここでは場所が足りないため、その場に表示します。"),
+    "app.tagline": ("Box any text. Read it in your language.",
+                    "框选文字，即刻读懂。", "框選文字，立即讀懂。",
+                    "Enmarca cualquier texto y léelo en tu idioma.",
+                    "글자를 드래그하면 바로 번역됩니다.",
+                    "文字を囲むだけで、すぐに翻訳。"),
     "body.from": ("FROM", "源语言", "來源語言", "DE", "원문 언어", "翻訳元"),
     "body.to": ("TO", "目标语言", "目標語言", "A", "번역 언어", "翻訳先"),
     "body.translate": ("Translate an area", "翻译区域", "翻譯區域", "Traducir un área",

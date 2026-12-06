@@ -37,11 +37,12 @@ import mss
 from pynput import keyboard
 
 import core
+import ui3d
 import i18n
 from i18n import _, lang_name
 
 APP = "SnapTranslate"
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 AUTHOR = "David Wu, M.D."
 CONTACT = "medavid16@hotmail.com"
 DONATE_URL = "https://paypal.me/medavid16"
@@ -85,6 +86,7 @@ def _visible_config_dir():
 LOG_PATH = os.path.join(CONFIG_DIR, "error_log.txt")
 
 BG = "#eaf3fd"
+CARD = "#ffffff"
 ACCENT = "#1a73e8"
 ACCENT_DARK = "#155ab6"
 FG_MUTED = "#4a5a6a"
@@ -125,7 +127,9 @@ DEFAULTS = {
     "hotkeys_on": True, "display": "overlay", "style": "match", "scale": 1.0,
     "topmost": False, "autostart": False, "geometry": None, "v": 2,
     "ui_lang": None, "bold": False, "zoom": 2,
+    "tstyle": "natural", "engine": "google", "ai_key": "",
 }
+DISPLAYS = ("overlay", "side", "stacked", "original", "card")
 
 
 def _mss():
@@ -156,6 +160,59 @@ def err_text(e):
     return str(e)
 
 
+def protect(text):
+    """Encrypt a secret for the settings file (Windows: tied to this Windows
+    account with DPAPI; elsewhere only obscured)."""
+    import base64
+    if not text:
+        return ""
+    data = text.encode("utf-8")
+    if IS_WIN:
+        try:
+            from ctypes import wintypes
+
+            class BLOB(ctypes.Structure):
+                _fields_ = [("cbData", wintypes.DWORD),
+                            ("pbData", ctypes.POINTER(ctypes.c_char))]
+            buf = ctypes.create_string_buffer(data, len(data))
+            inp, out = BLOB(len(data), buf), BLOB()
+            if ctypes.windll.crypt32.CryptProtectData(
+                    ctypes.byref(inp), None, None, None, None, 0x1, ctypes.byref(out)):
+                enc = ctypes.string_at(out.pbData, out.cbData)
+                ctypes.windll.kernel32.LocalFree(out.pbData)
+                return "dpapi:" + base64.b64encode(enc).decode()
+        except Exception:
+            pass
+    return "b64:" + base64.b64encode(data).decode()
+
+
+def unprotect(value):
+    import base64
+    if not value:
+        return ""
+    try:
+        kind, b = value.split(":", 1)
+        raw = base64.b64decode(b)
+        if kind == "b64":
+            return raw.decode("utf-8")
+        if kind == "dpapi" and IS_WIN:
+            from ctypes import wintypes
+
+            class BLOB(ctypes.Structure):
+                _fields_ = [("cbData", wintypes.DWORD),
+                            ("pbData", ctypes.POINTER(ctypes.c_char))]
+            buf = ctypes.create_string_buffer(raw, len(raw))
+            inp, out = BLOB(len(raw), buf), BLOB()
+            if ctypes.windll.crypt32.CryptUnprotectData(
+                    ctypes.byref(inp), None, None, None, None, 0x1, ctypes.byref(out)):
+                dec = ctypes.string_at(out.pbData, out.cbData)
+                ctypes.windll.kernel32.LocalFree(out.pbData)
+                return dec.decode("utf-8")
+    except Exception:
+        pass
+    return ""
+
+
 def release_memory():
     """Free the big screenshot buffers promptly after each capture."""
     gc.collect()
@@ -175,15 +232,29 @@ def resource(name):
 # Small widgets
 # =========================================================================== #
 class Toast:
-    """Short message near a point; disappears on its own or on click."""
+    """Short message in a rounded bubble near a point; disappears on its own or on click."""
+    KEY = "#010101"
 
     def __init__(self, root, msg, x, y, ms=2600, kind="info", mon=None):
+        self.root, self.kind = root, kind
         self.t = t = tk.Toplevel(root)
         t.overrideredirect(True)
         t.attributes("-topmost", True)
-        bg = {"info": "#202124", "error": "#b3261e", "ok": "#1e6b34"}[kind]
-        tk.Label(t, text=msg, bg=bg, fg="white", wraplength=460, justify="left",
-                 font=(uif(), 10), padx=12, pady=7).pack()
+        self.bg = {"info": "#2a2e34", "error": "#a8261d", "ok": "#1d6a35"}[kind]
+        try:
+            t.attributes("-transparentcolor", self.KEY)
+            t.configure(bg=self.KEY)
+            self.round = True
+        except tk.TclError:
+            self.round = False
+        self.cv = tk.Canvas(t, highlightthickness=0, bd=0,
+                            bg=self.KEY if self.round else self.bg)
+        self.cv.pack()
+        self.txt = self.cv.create_text(0, 0, text=msg, fill="white", anchor="nw",
+                                       width=460, font=(uif(), 10))
+        self.bgi = self.cv.create_image(0, 0, anchor="nw")
+        self.cv.tag_lower(self.bgi)
+        self._layout()
         t.update_idletasks()
         if mon and IS_WIN:                 # keep it on the monitor it belongs to
             x = min(max(mon["left"], x), mon["left"] + mon["width"] - t.winfo_reqwidth())
@@ -191,12 +262,26 @@ class Toast:
         elif not IS_WIN:
             x, y = max(0, x), max(0, y)
         t.geometry(geo(x, y))
-        t.bind("<Button-1>", lambda e: self.close())
+        self.cv.bind("<Button-1>", lambda e: self.close())
         self._job = t.after(ms, self.close) if ms else None
+
+    def _layout(self):
+        x0, y0, x1, y1 = self.cv.bbox(self.txt)
+        px, py = 14, 8
+        w, h = x1 - x0 + 2 * px, y1 - y0 + 2 * py
+        self.cv.coords(self.txt, px, py)
+        self.cv.configure(width=w, height=h)
+        if self.round:
+            top = ui3d.shade(self.bg, 0.14)
+            self._img = ImageTk.PhotoImage(ui3d.pill(
+                w, h, top, ui3d.shade(self.bg, -0.12), self.KEY,
+                radius=min(h // 2, 14), border=ui3d.shade(self.bg, 0.25)))
+            self.cv.itemconfigure(self.bgi, image=self._img)
 
     def set(self, msg):
         try:
-            self.t.winfo_children()[0].configure(text=msg)
+            self.cv.itemconfigure(self.txt, text=msg)
+            self._layout()
         except tk.TclError:
             pass
 
@@ -207,16 +292,109 @@ class Toast:
             pass
 
 
-class FlatButton(tk.Label):
-    """Compact label-button for overlay toolbars."""
+class BarButton:
+    """Text button drawn on the overlay's toolbar canvas (hover chip, click)."""
 
-    def __init__(self, master, text, command, tip=None, **kw):
-        super().__init__(master, text=text, bg="#202124", fg="white", padx=8, pady=3,
-                         font=(uif(), 9), cursor="hand2", **kw)
-        self._cmd = command
-        self.bind("<Enter>", lambda e: self.configure(bg="#3c4043"))
-        self.bind("<Leave>", lambda e: self.configure(bg="#202124"))
-        self.bind("<Button-1>", lambda e: self._cmd())
+    def __init__(self, bar, text, command):
+        self.bar, self._cmd = bar, command
+        self.hover = self.active = False
+        cv = bar.cv
+        self.img_id = cv.create_image(0, 0, anchor="nw")
+        self.text_id = cv.create_text(0, 0, text=text, fill="white", anchor="w",
+                                      font=(uif(), 9))
+        for i in (self.text_id, self.img_id):
+            cv.tag_bind(i, "<Enter>", lambda e: self._hover(True))
+            cv.tag_bind(i, "<Leave>", lambda e: self._hover(False))
+            cv.tag_bind(i, "<Button-1>", lambda e: self._cmd())
+        self.imgs = {}
+
+    def width(self):
+        x0, _y0, x1, _y1 = self.bar.cv.bbox(self.text_id)
+        return x1 - x0
+
+    def place(self, x, y, w, h, bg_img):
+        cv = self.bar.cv
+        cv.coords(self.text_id, x + (w - self.width()) / 2, y + h / 2)
+        cv.coords(self.img_id, x, y)
+        plain = bg_img.crop((x, y, x + w, y + h))
+        self.imgs = {"plain": ImageTk.PhotoImage(plain)}
+        for name, color in (("hover", "#646b79"), ("active", "#1a73e8")):
+            chip = ui3d.chip_rgba(w, h, color)
+            self.imgs[name] = ImageTk.PhotoImage(ui3d.on_bg(chip, bg_img, (x, y)))
+        self._paint()
+
+    def _paint(self):
+        state = "active" if self.active else ("hover" if self.hover else "plain")
+        try:
+            self.bar.cv.itemconfigure(self.img_id, image=self.imgs[state])
+        except (tk.TclError, KeyError):
+            pass
+
+    def _hover(self, on):
+        self.hover = on
+        self._paint()
+        try:
+            self.bar.cv.configure(cursor="hand2" if on else "")
+        except tk.TclError:
+            pass
+
+    def set_active(self, on):
+        self.active = on
+        self._paint()
+
+    def cget(self, key):
+        return self.bar.cv.itemcget(self.text_id, key)
+
+    def configure(self, text):
+        self.bar.cv.itemconfigure(self.text_id, text=text)
+        self.bar.layout()
+
+
+class Toolbar:
+    """Rounded, glossy toolbar shown next to an overlay."""
+    KEY = "#010101"
+
+    def __init__(self, root, on_escape):
+        self.win = b = tk.Toplevel(root)
+        b.overrideredirect(True)
+        b.attributes("-topmost", True)
+        b.bind("<Escape>", lambda e: on_escape())
+        self.top, self.bot = "#41464f", "#1c1f23"
+        try:
+            b.attributes("-transparentcolor", self.KEY)
+            b.configure(bg=self.KEY)
+            bg = self.KEY
+        except tk.TclError:
+            bg = "#2e3238"
+        self.key = bg
+        self.cv = tk.Canvas(b, highlightthickness=0, bd=0, bg=bg)
+        self.cv.pack()
+        self.bg_id = self.cv.create_image(0, 0, anchor="nw")
+        self.buttons = []
+
+    def add(self, text, command):
+        btn = BarButton(self, text, command)
+        self.buttons.append(btn)
+        return btn
+
+    def layout(self):
+        k = max(1.0, self.win.winfo_fpixels("1i") / 96.0)
+        h, pad, gap, bpad = round(34 * k), round(5 * k), round(2 * k), round(10 * k)
+        widths = [b.width() + 2 * bpad for b in self.buttons]
+        w = sum(widths) + gap * (len(widths) - 1) + 2 * pad + round(4 * k)
+        img = ui3d.pill(w, h, self.top, self.bot, self.key, radius=h // 2)
+        x = pad + round(2 * k)
+        for b, bw in zip(self.buttons, widths):
+            b.place(x, pad, bw, h - 2 * pad, img)
+            x += bw + gap
+        self._img = ImageTk.PhotoImage(img)
+        self.cv.itemconfigure(self.bg_id, image=self._img)
+        self.cv.tag_lower(self.bg_id)
+        self.cv.configure(width=w, height=h)
+
+    # Toplevel-like helpers used by Overlay
+    def __getattr__(self, name):
+        return getattr(self.win, name)
 
 
 # =========================================================================== #
@@ -246,15 +424,19 @@ class Selector:
                                  cursor="crosshair", bd=0)
         cv.pack()
         self._dim = ImageTk.PhotoImage(dim)
-        del dim
         cv.create_image(0, 0, image=self._dim, anchor="nw")
         msg = _("selector.hint")
         tid = cv.create_text(tw // 2, 34, text=msg, fill="white",
                              font=(uif(), 13, "bold"))
         bx = cv.bbox(tid)
-        cv.create_rectangle(bx[0] - 16, bx[1] - 8, bx[2] + 16, bx[3] + 8,
-                            fill="#202124", outline="")
+        pw, ph = bx[2] - bx[0] + 44, bx[3] - bx[1] + 20
+        px0, py0 = tw // 2 - pw // 2, 34 - ph // 2
+        self._hint = ImageTk.PhotoImage(ui3d.on_bg(
+            ui3d.pill_rgba(pw, ph, "#3d434c", "#1b1e22", border="#5a616c"),
+            dim, (px0, py0)))
+        cv.create_image(px0, py0, image=self._hint, anchor="nw")
         cv.tag_raise(tid)
+        del dim
         self.start = self.cur = None
         self._crop = None
         self._pending = False
@@ -298,6 +480,14 @@ class Selector:
             self._crop = ImageTk.PhotoImage(self.disp.crop((x0, y0, x1, y1)))
             cv.create_image(x0, y0, image=self._crop, anchor="nw", tags="sel")
         cv.create_rectangle(x0, y0, x1, y1, outline=ACCENT, width=2, tags="sel")
+        L = min(18, (x1 - x0) // 3, (y1 - y0) // 3)
+        if L >= 6:                                     # corner brackets
+            for (cx, cy, dx, dy) in ((x0, y0, 1, 1), (x1, y0, -1, 1),
+                                     (x0, y1, 1, -1), (x1, y1, -1, -1)):
+                cv.create_line(cx, cy, cx + dx * L, cy, fill="white", width=4,
+                               capstyle="round", tags="sel")
+                cv.create_line(cx, cy, cx, cy + dy * L, fill="white", width=4,
+                               capstyle="round", tags="sel")
         label = f"{int((x1 - x0) * self.scale)} × {int((y1 - y0) * self.scale)}"
         ty = y1 + 14 if y1 + 28 < int(cv["height"]) else y0 - 14
         t = cv.create_text(x0 + 4, ty, text=label, anchor="w", fill="white",
@@ -368,9 +558,12 @@ class Job:
 class Overlay:
     """Translation drawn over the original, plus a small toolbar."""
 
-    def __init__(self, app, job):
+    def __init__(self, app, job, view=None):
         self.app, self.job = app, job
-        self.showing_original = False
+        self.view = view or app.s["display"]
+        if self.view not in ("overlay", "side", "stacked", "original"):
+            self.view = "overlay"
+        self.showing_original = self.view == "original"
         self.win = self.bar = None
         self._img = self._orig = None
         self.mag = None
@@ -395,6 +588,37 @@ class Overlay:
                                 max(1, round(crop.height / s))), Image.LANCZOS)
         return ImageTk.PhotoImage(crop)
 
+    def _place(self, X, Y, W, H):
+        """Window position for the current view. Side-by-side and stacked put the
+        translated copy next to the original (which stays visible)."""
+        if self.view not in ("side", "stacked"):
+            return X, Y, 0
+        j, s, gap, b = self.job, self.job.scale, 10, 2
+        m = j.mon
+        if IS_WIN:
+            L, T = m["left"] / s, m["top"] / s
+            R, B = L + m["width"] / s, T + m["height"] / s
+        else:
+            L, T, R, B = 0, 0, m["width"] / s, m["height"] / s
+        WW, HH = W + 2 * b, H + 2 * b
+        if self.view == "side":
+            if X + W + gap + WW <= R:
+                nx = X + W + gap
+            elif X - gap - WW >= L:
+                nx = X - gap - WW
+            else:
+                return None
+            ny = min(max(T, Y - b), B - HH)
+        else:
+            if Y + H + gap + HH <= B:
+                ny = Y + H + gap
+            elif Y - gap - HH >= T:
+                ny = Y - gap - HH
+            else:
+                return None
+            nx = min(max(L, X - b), R - WW)
+        return round(nx), round(ny), b
+
     def _build(self):
         j, root = self.job, self.app.root
         box = self.box = self._window_box()
@@ -406,11 +630,22 @@ class Overlay:
         w.attributes("-topmost", True)
         self._img = self._photo(j.rendered, box)
         W, H = self._img.width(), self._img.height()
-        w.geometry(geo(X, Y, W, H))
+        pos = self._place(X, Y, W, H)
+        if pos is None:                       # no room on this screen
+            Toast(root, _("toast.view_nofit"), X, Y - 36, ms=2600, mon=j.mon)
+            self.view = "overlay"
+            pos = (X, Y, 0)
+        X, Y, b = pos
+        w.configure(bg=ACCENT)
+        w.geometry(geo(X, Y, W + 2 * b, H + 2 * b))
         cv = self.cv = tk.Canvas(w, width=W, height=H, highlightthickness=0, bd=0,
                                  cursor="hand2")
-        cv.pack()
-        self.item = cv.create_image(0, 0, image=self._img, anchor="nw")
+        cv.pack(padx=b, pady=b)
+        if self.showing_original:
+            self._orig = self._photo(j.ext, box)
+        self.item = cv.create_image(0, 0, anchor="nw",
+                                    image=self._orig if self.showing_original
+                                    else self._img)
         cv.bind("<Button-1>", lambda e: self.close())
         cv.bind("<ButtonPress-3>", lambda e: self.peek(True))
         cv.bind("<ButtonRelease-3>", lambda e: self.peek(False))
@@ -425,25 +660,22 @@ class Overlay:
         w.bind("<Control-plus>", lambda e: self.resize(1))
         w.bind("<Control-equal>", lambda e: self.resize(1))
         w.bind("<Control-minus>", lambda e: self.resize(-1))
-        self._toolbar(X, Y, W, H)
+        self._toolbar(X, Y, W + 2 * b, H + 2 * b)
         w.after(30, lambda: self._safe(w.focus_force))
 
     def _toolbar(self, X, Y, W, H):
-        b = self.bar = tk.Toplevel(self.app.root)
-        b.overrideredirect(True)
-        b.attributes("-topmost", True)
-        b.bind("<Escape>", lambda e: self.close())
-        f = tk.Frame(b, bg="#202124")
-        f.pack()
-        self.btn_orig = FlatButton(f, _("bar.original"), self.toggle_original)
-        for text, cmd in (("A−", lambda: self.resize(-1)),
-                          ("A+", lambda: self.resize(1))):
-            FlatButton(f, text, cmd).pack(side="left")
-        self.btn_mag = FlatButton(f, _("bar.magnify"), self.toggle_magnifier)
-        self.btn_mag.pack(side="left")
-        self.btn_orig.pack(side="left")
-        FlatButton(f, _("bar.copy"), self.copy).pack(side="left")
-        FlatButton(f, "×", self.close).pack(side="left")
+        tb = Toolbar(self.app.root, self.close)
+        b = self.bar = tb.win
+        self.toolbar = tb
+        tb.add("A−", lambda: self.resize(-1))
+        tb.add("A+", lambda: self.resize(1))
+        self.btn_mag = tb.add(_("bar.magnify"), self.toggle_magnifier)
+        self.btn_orig = tb.add(_("bar.translation") if self.showing_original
+                               else _("bar.original"), self.toggle_original)
+        self.btn_view = tb.add(_("bar.view") + " ▾", self.view_menu)
+        tb.add(_("bar.copy"), self.copy)
+        tb.add("✕", self.close)
+        tb.layout()
         for k in ("m", "M"):
             b.bind(k, lambda e: self.toggle_magnifier())
         b.update_idletasks()
@@ -451,7 +683,7 @@ class Overlay:
         mon = self.job.mon
         s = self.job.scale
         top_limit = round(mon["top"] / s) if IS_WIN else 0
-        by = Y - bh - 2 if Y - bh - 2 >= top_limit else Y + H + 2
+        by = Y - bh - 4 if Y - bh - 4 >= top_limit else Y + H + 4
         bx = max(round(mon["left"] / s) if IS_WIN else 0, X + W - bw)
         b.geometry(geo(bx, by))
 
@@ -460,6 +692,19 @@ class Overlay:
             fn()
         except tk.TclError:
             pass
+
+    def view_menu(self):
+        """Pick how the translation is shown (remembered for next time)."""
+        m = tk.Menu(self.app.root, tearoff=0)
+        v = tk.StringVar(value=self.view)
+        for key in DISPLAYS:
+            m.add_radiobutton(label=_("show." + key), variable=v, value=key,
+                              command=lambda k=key: self.app.after_idle_view(k))
+        try:
+            x0, y0, x1, y1 = self.toolbar.cv.bbox(self.btn_view.text_id)
+            m.tk_popup(self.bar.winfo_rootx() + x0, self.bar.winfo_rooty() + y1 + 6)
+        finally:
+            m.grab_release()
 
     def peek(self, on):
         if self.showing_original:
@@ -502,7 +747,7 @@ class Overlay:
         elif self.win:
             self.mag = Magnifier(self)
         try:
-            self.btn_mag.configure(bg="#1a73e8" if self.mag else "#202124")
+            self.btn_mag.set_active(bool(self.mag))
         except tk.TclError:
             pass
 
@@ -648,7 +893,7 @@ class Card:
         self.showing_original = False
         root = app.root
         w = self.win = tk.Toplevel(root)
-        w.title(f"{job.src} → {job.dst}")
+        w.title(f"{lang_name(job.src)} → {lang_name(job.dst)}")
         w.attributes("-topmost", True)
         if IS_WIN:
             w.attributes("-toolwindow", True)
@@ -740,6 +985,134 @@ class Card:
         if self in self.app.overlays:
             self.app.overlays.remove(self)
         self.job.rendered = None
+
+
+class AISettings:
+    """Set up Claude AI translation: the user's API key (stored encrypted),
+    a test, and the on/off switch."""
+    KEY_URL = "https://console.anthropic.com/settings/keys"
+
+    def __init__(self, app, after=None):
+        self.app, self.after_cb = app, after
+        prev = getattr(app, "_ai_dlg", None)
+        if prev is not None:
+            try:
+                prev.t.lift()
+                return
+            except tk.TclError:
+                pass
+        app._ai_dlg = self
+        t = self.t = tk.Toplevel(app.root)
+        t.title(f"{APP} – {_('ai.title')}")
+        t.configure(bg=BG)
+        t.resizable(False, False)
+        t.transient(app.root)
+        try:
+            t.iconbitmap(resource("snaptranslate.ico"))
+        except tk.TclError:
+            pass
+        k = app.k
+        f = ttk.Frame(t, padding=round(16 * k))
+        f.pack(fill="both")
+        ttk.Label(f, text=_("ai.title"), font=(uif(), 13, "bold")).pack(anchor="w")
+        ttk.Label(f, text=_("ai.intro"), wraplength=round(430 * k), justify="left",
+                  foreground="#3c4a5c").pack(anchor="w", pady=(round(6 * k), round(12 * k)))
+        ttk.Label(f, text=_("ai.key"), style="Cap.TLabel").pack(anchor="w")
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=(round(2 * k), 0))
+        self.v_key = tk.StringVar(value=app.ai_key())
+        self.entry = ttk.Entry(row, textvariable=self.v_key, show="•", width=44)
+        self.entry.pack(side="left", fill="x", expand=True)
+        self.v_show = tk.BooleanVar(value=False)
+        ttk.Checkbutton(row, text=_("ai.show"), variable=self.v_show,
+                        command=lambda: self.entry.configure(
+                            show="" if self.v_show.get() else "•")).pack(
+            side="left", padx=(round(8 * k), 0))
+        links = ttk.Frame(f)
+        links.pack(fill="x", pady=(round(6 * k), 0))
+        get = tk.Label(links, text=_("ai.get"), fg=ACCENT, bg=BG, cursor="hand2",
+                       font=(uif(), 9, "underline"))
+        get.pack(side="left")
+        get.bind("<Button-1>", lambda e: webbrowser.open(self.KEY_URL))
+        ttk.Button(links, text=_("ai.test"), command=self.test).pack(side="right")
+        self.v_msg = tk.StringVar()
+        self.msg = ttk.Label(f, textvariable=self.v_msg, style="Muted.TLabel",
+                             wraplength=round(430 * k))
+        self.msg.pack(anchor="w", pady=(round(6 * k), 0))
+        self.v_use = tk.BooleanVar(value=app.s["engine"] == "claude")
+        ttk.Checkbutton(f, text=_("ai.use"), variable=self.v_use).pack(
+            anchor="w", pady=(round(10 * k), 0))
+        btns = ttk.Frame(f)
+        btns.pack(fill="x", pady=(round(14 * k), 0))
+        ttk.Button(btns, text=_("btn.cancel"), command=self.cancel).pack(side="right")
+        ttk.Button(btns, text=_("btn.save"), command=self.save).pack(
+            side="right", padx=(0, round(8 * k)))
+        t.protocol("WM_DELETE_WINDOW", self.cancel)
+        t.bind("<Escape>", lambda e: self.cancel())
+        t.bind("<Return>", lambda e: self.save())
+        t.update_idletasks()
+        r = app.root
+        t.geometry(geo(r.winfo_rootx() + 20, r.winfo_rooty() + 20))
+        self.entry.focus_set()
+        self._result = None
+
+    def test(self):
+        key = self.v_key.get().strip()
+        if not key:
+            self.v_msg.set(_("ai.need_key"))
+            return
+        self.v_msg.set(_("ai.testing"))
+        self.msg.configure(foreground=FG_MUTED)
+
+        def run():
+            res, err = core.ai_translate(["Hello, world!"], "en", "es", "natural", key,
+                                         timeout=20)
+            self._result = err if err else (res[0] or "?")
+        threading.Thread(target=run, daemon=True).start()
+        self._poll_test()
+
+    def _poll_test(self):
+        if self._result is None:
+            self.t.after(150, self._poll_test)
+            return
+        r, self._result = self._result, None
+        try:
+            if isinstance(r, Exception):
+                self.v_msg.set(_("ai.bad", e=err_text(r)))
+                self.msg.configure(foreground="#b3261e")
+            else:
+                self.v_msg.set(_("ai.ok") + f"  “Hello, world!” → “{r}”")
+                self.msg.configure(foreground="#1d6a35")
+        except tk.TclError:
+            pass
+
+    def save(self):
+        a = self.app
+        key = self.v_key.get().strip()
+        use = self.v_use.get()
+        if use and not key:
+            self.v_msg.set(_("ai.need_key"))
+            self.msg.configure(foreground="#b3261e")
+            return
+        a.s["ai_key"] = protect(key)
+        a.s["engine"] = "claude" if use and key else "google"
+        a.v_engine.set(a.s["engine"])
+        a.save()
+        a._engine_text()
+        a._update_status()
+        self._close(a.s["engine"] == "claude")
+
+    def cancel(self):
+        self._close(self.app._ai_ready())
+
+    def _close(self, ok):
+        self.app._ai_dlg = None
+        try:
+            self.t.destroy()
+        except tk.TclError:
+            pass
+        if self.after_cb:
+            self.after_cb(ok)
 
 
 class HistoryWindow:
@@ -931,8 +1304,16 @@ class App:
             s["hotkey"] = DEFAULTS["hotkey"]
         if s["repeat_hotkey"] not in REPEAT_HOTKEYS:
             s["repeat_hotkey"] = DEFAULTS["repeat_hotkey"]
-        if s["display"] not in ("overlay", "card"):
+        if s["display"] not in DISPLAYS:
             s["display"] = "overlay"
+        if s["tstyle"] not in core.STYLES:
+            s["tstyle"] = "natural"
+        if s["engine"] not in ("google", "claude"):
+            s["engine"] = "google"
+        if s["src"] not in core.SOURCES:
+            s["src"] = DEFAULTS["src"]
+        if s["dst"] not in core.LANGUAGES:
+            s["dst"] = DEFAULTS["dst"]
         if s["style"] not in ("match", "contrast"):
             s["style"] = "match"
         if not isinstance(s["scale"], (int, float)) or not 0.5 < s["scale"] < 2:
@@ -958,20 +1339,39 @@ class App:
             st.theme_use("clam")
         except tk.TclError:
             pass
+        self.k = max(1.0, self.root.winfo_fpixels("1i") / 96.0)
+        f = uif()
         self.root.configure(bg=BG)
-        self.root.option_add("*TCombobox*Listbox.font", (uif(), 10))
-        st.configure(".", background=BG, font=(uif(), 10))
+        self.root.option_add("*TCombobox*Listbox.font", (f, 10))
+        self.root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+        st.configure(".", background=BG, font=(f, 10))
         st.configure("TLabel", background=BG, foreground="#1f2d3d")
-        st.configure("Muted.TLabel", foreground=FG_MUTED, font=(uif(), 9))
-        st.configure("Cap.TLabel", foreground=FG_MUTED, font=(uif(), 8))
-        st.configure("TCombobox", padding=4)
-        st.configure("Swap.TButton", padding=(4, 3), font=(uif(), 11))
-        st.configure("Accent.TButton", foreground="white", background=ACCENT,
-                     bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT,
-                     padding=(10, 7), font=(uif(), 10, "bold"))
-        st.map("Accent.TButton",
-               background=[("pressed", ACCENT_DARK), ("active", ACCENT_DARK)],
-               lightcolor=[("active", ACCENT_DARK)], darkcolor=[("active", ACCENT_DARK)])
+        st.configure("Muted.TLabel", foreground=FG_MUTED, font=(f, 9))
+        st.configure("Cap.TLabel", foreground=FG_MUTED, font=(f, 8))
+        # main-window card
+        st.configure("Card.TFrame", background=CARD)
+        st.configure("CardCap.TLabel", background=CARD, foreground="#5b6b7f",
+                     font=(f, 8, "bold"))
+        st.configure("CardMuted.TLabel", background=CARD, foreground=FG_MUTED,
+                     font=(f, 9))
+        st.configure("TCombobox", padding=(8, 5), arrowsize=13, arrowcolor=ACCENT,
+                     bordercolor="#c3d0e0", lightcolor="#ffffff", darkcolor="#e3eaf3",
+                     fieldbackground="#ffffff", background="#f4f7fb",
+                     foreground="#1f2d3d")
+        st.map("TCombobox",
+               bordercolor=[("focus", ACCENT), ("hover", "#9fb6d3")],
+               fieldbackground=[("readonly", "#ffffff")],
+               background=[("active", "#e9f1fc"), ("readonly", "#f4f7fb")],
+               selectbackground=[("readonly", "#ffffff")],
+               selectforeground=[("readonly", "#1f2d3d")])
+        # bevelled 3D buttons (card window, history)
+        st.configure("TButton", padding=(10, 5), background="#f4f7fb",
+                     lightcolor="#ffffff", darkcolor="#d2dbe7", bordercolor="#b4c2d4",
+                     foreground="#1f2d3d", focuscolor="#f4f7fb", relief="raised")
+        st.map("TButton",
+               background=[("pressed", "#dfe7f2"), ("active", "#ffffff")],
+               lightcolor=[("pressed", "#d2dbe7")], darkcolor=[("pressed", "#ffffff")],
+               bordercolor=[("active", "#8ea6c4")])
 
     def _menu(self):
         r = self.root
@@ -988,6 +1388,7 @@ class App:
             self.v_hot_on = tk.BooleanVar(value=self.s["hotkeys_on"])
             self.v_auto = tk.BooleanVar(value=self._autostart_enabled())
             self.v_ui = tk.StringVar(value=i18n.language())
+            self.v_engine = tk.StringVar(value=self.s["engine"])
 
         fm = tk.Menu(m, tearoff=0)
         fm.add_command(label=_("file.translate"), command=self.capture,
@@ -1016,11 +1417,18 @@ class App:
                            command=self._hotkey_changed)
         sm.add_separator()
         dm = tk.Menu(sm, tearoff=0)
-        dm.add_radiobutton(label=_("show.overlay"), variable=self.v_display,
-                           value="overlay", command=self._display_changed)
-        dm.add_radiobutton(label=_("show.card"), variable=self.v_display,
-                           value="card", command=self._display_changed)
+        for key in DISPLAYS:
+            dm.add_radiobutton(label=_("show." + key), variable=self.v_display,
+                               value=key, command=self._display_changed)
         sm.add_cascade(label=_("set.show"), menu=dm)
+        em = tk.Menu(sm, tearoff=0)
+        em.add_radiobutton(label=_("engine.google"), variable=self.v_engine,
+                           value="google", command=self._engine_changed)
+        em.add_radiobutton(label=_("engine.claude"), variable=self.v_engine,
+                           value="claude", command=self._engine_changed)
+        em.add_separator()
+        em.add_command(label=_("set.ai"), command=self.ai_settings)
+        sm.add_cascade(label=_("set.engine"), menu=em)
         stm = tk.Menu(sm, tearoff=0)
         stm.add_radiobutton(label=_("style.match"), variable=self.v_style,
                             value="match", command=self._style_changed)
@@ -1068,49 +1476,167 @@ class App:
                 pass
 
     def _body(self):
+        """Main window: gradient background, header, and a raised white card."""
         old = getattr(self, "body", None)
-        f = self.body = ttk.Frame(self.root, padding=(14, 10, 14, 8))
+        k = self.k
+        px = lambda v: round(v * k)
+        cv = self.body = tk.Canvas(self.root, highlightthickness=0, bd=0, bg=BG)
+        bg_id = cv.create_image(0, 0, anchor="nw")
+        # header
+        logo = ui3d.logo(resource("snaptranslate.ico"), px(30))
+        self._logo_id = cv.create_image(px(16), px(12), anchor="nw")
+        title = cv.create_text(px(54), px(11), anchor="nw", text=APP, fill="#15324f",
+                               font=(uif(), 13, "bold"))
+        cv.create_text(px(54), px(11), anchor="nw", text=_("app.tagline"),
+                       fill=FG_MUTED, font=(uif(), 8), tags="tag")
+        cv.update_idletasks()
+        tb = cv.bbox(title)
+        cv.coords("tag", px(55), tb[3] - px(2))
+        head_h = max(px(54), cv.bbox("tag")[3] + px(10))
+
+        # card content
+        f = ttk.Frame(cv, style="Card.TFrame", padding=(px(8), px(6), px(8), px(4)))
+        self.src_names = list(core.SOURCES)
         self.names = list(core.LANGUAGES)
         shown = [lang_name(n) for n in self.names]
-        ttk.Label(f, text=_("body.from"), style="Cap.TLabel").grid(row=0, column=0,
-                                                                 sticky="w")
-        ttk.Label(f, text=_("body.to"), style="Cap.TLabel").grid(row=0, column=2,
-                                                               sticky="w")
+        ttk.Label(f, text=_("body.from"), style="CardCap.TLabel").grid(
+            row=0, column=0, sticky="w", pady=(0, px(3)))
+        ttk.Label(f, text=_("body.to"), style="CardCap.TLabel").grid(
+            row=0, column=2, sticky="w", pady=(0, px(3)))
         if not hasattr(self, "v_src"):
             self.v_src = tk.StringVar(value=self.s["src"])   # internal names
             self.v_dst = tk.StringVar(value=self.s["dst"])
-        self.cb_src = ttk.Combobox(f, values=shown, state="readonly", width=19)
-        self.cb_dst = ttk.Combobox(f, values=shown, state="readonly", width=19)
+        self.cb_src = ttk.Combobox(f, values=[lang_name(n) for n in self.src_names],
+                                   state="readonly", width=18)
+        self.cb_dst = ttk.Combobox(f, values=shown, state="readonly", width=18)
         self.cb_src.grid(row=1, column=0)
-        ttk.Button(f, text="⇄" if IS_WIN else "<>", width=3, style="Swap.TButton",
-                   command=self.swap).grid(row=1, column=1, padx=6)
         self.cb_dst.grid(row=1, column=2)
-        for cb in (self.cb_src, self.cb_dst):
-            cb.bind("<<ComboboxSelected>>", lambda e: self._combo_changed())
-        self.btn = ttk.Button(f, style="Accent.TButton", command=self.capture)
-        self.btn.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(10, 6))
+        d = px(34)
+        sw = self.btn_swap = tk.Label(f, text="⇄" if IS_WIN else "<>", compound="center",
+                                      fg=ACCENT, bg=CARD, bd=0, cursor="hand2",
+                                      font=(uif(), 12, "bold"))
+        self._img_swap = {st: ImageTk.PhotoImage(ui3d.round_button(d, "#f2f6fc", CARD, st))
+                          for st in ("normal", "hover", "pressed")}
+        self._press_button(sw, self._img_swap, self.swap)
+        sw.grid(row=1, column=1, padx=px(8))
+        for c in (self.cb_src, self.cb_dst):
+            c.bind("<<ComboboxSelected>>", lambda e: self._combo_changed())
+        # translation style + engine
+        sr = tk.Frame(f, bg=CARD)
+        sr.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(px(10), 0))
+        ttk.Label(sr, text=_("body.style"), style="CardCap.TLabel").pack(side="left")
+        self.cb_tstyle = ttk.Combobox(sr, state="readonly", width=16,
+                                      values=[_("tstyle." + k) for k in core.STYLES])
+        self.cb_tstyle.pack(side="left", padx=(px(8), 0))
+        self.cb_tstyle.bind("<<ComboboxSelected>>", lambda e: self._tstyle_changed())
+        self.lbl_engine = tk.Label(sr, bg=CARD, fg=ACCENT, cursor="hand2",
+                                   font=(uif(), 8, "underline"))
+        self.lbl_engine.pack(side="right")
+        self.lbl_engine.bind("<Button-1>", lambda e: self.ai_settings())
+        self._engine_text()
+        self.btn = tk.Label(f, compound="center", fg="white", bg=CARD, bd=0,
+                            cursor="hand2", font=(uif(), 11, "bold"), takefocus=1)
+        self.btn.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(px(10), px(6)))
         if not hasattr(self, "v_status"):
             self.v_status = tk.StringVar()
-        self.status = ttk.Label(f, textvariable=self.v_status, style="Muted.TLabel",
-                                wraplength=370, justify="left")
-        self.status.grid(row=3, column=0, columnspan=3, sticky="w")
+        # two lines reserved so longer messages never resize the window
+        self.status = tk.Label(f, textvariable=self.v_status, bg=CARD, fg=FG_MUTED,
+                               font=(uif(), 9), justify="left", anchor="nw", height=2)
+        self.status.grid(row=4, column=0, columnspan=3, sticky="w")
+        f.update_idletasks()
+        row_w = (self.cb_src.winfo_reqwidth() + self.cb_dst.winfo_reqwidth()
+                 + d + px(16))
+        bw, bh = row_w, px(46)
+        self._img_btn = {st: ImageTk.PhotoImage(ui3d.button(bw, bh, ACCENT, CARD, st,
+                                                            radius=px(12)))
+                         for st in ("normal", "hover", "pressed")}
+        self._press_button(self.btn, self._img_btn, self.capture)
+        self.btn.bind("<Return>", lambda e: self.capture())
+        self.btn.bind("<space>", lambda e: self.capture())
+        self.status.configure(wraplength=row_w)
+        self._btn_text()
+        f.update_idletasks()
+
+        # lay out: card below the header, background drawn to fit
+        m, e = px(14), px(6)
+        fw, fh = f.winfo_reqwidth(), f.winfo_reqheight()
+        card = (m, head_h, m + fw + 2 * e, head_h + fh + 2 * e)
+        W, H = card[2] + m, card[3] + m + px(2)
+        bg = ui3d.window_bg(W, H, card, radius=px(14))
+        self._img_bg = ImageTk.PhotoImage(bg)
+        cv.itemconfigure(bg_id, image=self._img_bg)
+        if logo is not None:
+            self._img_logo = ImageTk.PhotoImage(ui3d.on_bg(logo, bg, (px(16), px(12))))
+            cv.itemconfigure(self._logo_id, image=self._img_logo)
+        cv.create_window(card[0] + e, card[1] + e, window=f, anchor="nw")
+        cv.configure(width=W, height=H)
         if old is not None:
             old.destroy()
-        f.pack(fill="both")
+        cv.pack(fill="both")
         self._sync_combos()
-        self._btn_text()
+
+    def _press_button(self, lbl, imgs, command):
+        """Give an image label raised / hover / pressed states."""
+        state = {"in": False}
+        lbl.configure(image=imgs["normal"])
+
+        def set_(name):
+            try:
+                lbl.configure(image=imgs[name])
+            except tk.TclError:
+                pass
+
+        def enter(e):
+            state["in"] = True
+            set_("hover")
+
+        def leave(e):
+            state["in"] = False
+            set_("normal")
+
+        def release(e):
+            set_("hover" if state["in"] else "normal")
+            if state["in"]:
+                command()
+        lbl.bind("<Enter>", enter)
+        lbl.bind("<Leave>", leave)
+        lbl.bind("<ButtonPress-1>", lambda e: set_("pressed"))
+        lbl.bind("<ButtonRelease-1>", release)
 
     def _sync_combos(self):
-        self.cb_src.current(self.names.index(self.v_src.get()))
+        self.cb_src.current(self.src_names.index(self.v_src.get()))
         self.cb_dst.current(self.names.index(self.v_dst.get()))
+        self.cb_tstyle.current(core.STYLES.index(self.s["tstyle"]))
 
     def _combo_changed(self):
-        self.v_src.set(self.names[self.cb_src.current()])
+        self.v_src.set(self.src_names[self.cb_src.current()])
         self.v_dst.set(self.names[self.cb_dst.current()])
-        for cb in (self.cb_src, self.cb_dst):     # no "selected text" highlight
+        for cb in (self.cb_src, self.cb_dst, self.cb_tstyle):  # no text highlight
             cb.selection_clear()
         self.btn.focus_set()
         self._langs_changed()
+
+    def _tstyle_changed(self):
+        style = core.STYLES[self.cb_tstyle.current()]
+        self.cb_tstyle.selection_clear()
+        self.btn.focus_set()
+        if style != "natural" and not self._ai_ready():
+            if messagebox.askyesno(APP, _("ask.style_needs_ai"), parent=self.root):
+                self.ai_settings(after=lambda ok: self._set_tstyle(style if ok else
+                                                                   "natural"))
+            else:
+                self._set_tstyle("natural")
+            return
+        self._set_tstyle(style)
+
+    def _set_tstyle(self, style):
+        self.s["tstyle"] = style
+        self.save()
+        try:
+            self.cb_tstyle.current(core.STYLES.index(style))
+        except tk.TclError:
+            pass
+        self._update_status()
 
     def set_ui_lang(self, code):
         """Switch the interface language immediately (no restart)."""
@@ -1122,6 +1648,13 @@ class App:
         self._menu()
         self._body()
         self._update_status()
+
+    def _engine_text(self):
+        try:
+            self.lbl_engine.configure(text="Claude AI" if self.s["engine"] == "claude"
+                                      else "Google Translate")
+        except (tk.TclError, AttributeError):
+            pass
 
     def _btn_text(self):
         hk = self.s["hotkey"].replace(" ", "") if self.s["hotkeys_on"] else ""
@@ -1138,7 +1671,7 @@ class App:
                                   else FG_MUTED)
             return
         self.status.configure(foreground=FG_MUTED)
-        tess = core.LANGUAGES[self.s["src"]][0]
+        tess = core.LANGUAGES.get(self.s["src"], ("eng",))[0]
         if self.ocr_langs and tess not in self.ocr_langs:
             self.v_status.set(_("status.not_available", lang=lang_name(self.s["src"])))
         elif not self.s["hotkeys_on"]:
@@ -1149,6 +1682,9 @@ class App:
     # ------------------------------------------------------- setting changes
     def swap(self):
         a, b = self.v_src.get(), self.v_dst.get()
+        if a == core.AUTO:
+            self._update_status(_("status.swap_auto"))
+            return
         self.v_src.set(b)
         self.v_dst.set(a)
         self._langs_changed()
@@ -1177,6 +1713,37 @@ class App:
     def _display_changed(self):
         self.s["display"] = self.v_display.get()
         self.save()
+        if self.last_job and self.overlays:          # apply to what's showing
+            job = self.last_job
+            for o in list(self.overlays):
+                o.close(keep_job=True) if isinstance(o, Overlay) else o.close()
+            if job.rendered is None and self.s["display"] != "card":
+                self.rerender(job)
+            self.show_job(job)
+
+    def after_idle_view(self, key):
+        self.root.after_idle(lambda: (self.v_display.set(key), self._display_changed()))
+
+    # ---------------------------------------------------------- AI engine
+    def ai_key(self):
+        return unprotect(self.s.get("ai_key", ""))
+
+    def _ai_ready(self):
+        return self.s["engine"] == "claude" and bool(self.ai_key())
+
+    def _engine_changed(self):
+        want = self.v_engine.get()
+        if want == "claude" and not self.ai_key():
+            self.v_engine.set(self.s["engine"])
+            self.ai_settings()
+            return
+        self.s["engine"] = want
+        self.save()
+        self._engine_text()
+        self._update_status()
+
+    def ai_settings(self, after=None):
+        AISettings(self, after)
 
     def _style_changed(self):
         self.s["style"] = self.v_style.get()
@@ -1326,7 +1893,8 @@ class App:
                     self._job_done(ev[1])
         except queue.Empty:
             pass
-        self.root.after(40, self._poll)
+        # idle: wake rarely (hotkeys still answer within ~0.1 s); busy: stay snappy
+        self.root.after(40 if (self.busy or showing) else 100, self._poll)
 
     def escape(self):
         if self.selector:
@@ -1446,6 +2014,9 @@ class App:
         origin = (mon["left"] + eb[0], mon["top"] + eb[1]) if IS_WIN else \
             (eb[0], eb[1])
         job = Job(ext, off, size, mon, origin, scale, self.s["src"], self.s["dst"])
+        job.engine = "claude" if self._ai_ready() else "google"
+        job.tstyle = self.s["tstyle"]
+        job.key = self.ai_key() if job.engine == "claude" else ""
         self.progress = Toast(self.root, _("toast.reading"),
                               round((origin[0] + off[0]) / scale),
                               round((origin[1] + off[1]) / scale) - 36, ms=0,
@@ -1459,7 +2030,9 @@ class App:
                                    job.off[1] + job.region_size[1]))
             job.items, job.error = core.process(
                 region, job.src, job.dst,
-                progress=lambda m: self.events.put(("progress", m)))
+                progress=lambda m: self.events.put(("progress", m)),
+                engine=job.engine, style=job.tstyle, key=job.key)
+            job.key = ""
             del region
             if job.translated_count():
                 self.rerender(job)
@@ -1484,8 +2057,10 @@ class App:
         ax = round((job.ext_origin[0] + job.off[0]) / s)
         ay = round((job.ext_origin[1] + job.off[1]) / s) - 40
         n = job.translated_count()
+        auto = job.src == core.AUTO
         if not job.items:
-            Toast(self.root, _("toast.no_text", lang=lang_name(job.src)), ax, ay,
+            Toast(self.root, _("toast.no_text_any") if auto else
+                  _("toast.no_text", lang=lang_name(job.src)), ax, ay,
                   kind="error", mon=job.mon)
             self._update_status(_("status.no_text_area"))
             return
@@ -1495,7 +2070,8 @@ class App:
             self._update_status(msg, "error")
             return
         if n == 0:
-            Toast(self.root, _("toast.nothing", lang=lang_name(job.src)), ax, ay,
+            Toast(self.root, _("toast.nothing_any") if auto else
+                  _("toast.nothing", lang=lang_name(job.src)), ax, ay,
                   mon=job.mon)
             self._update_status(_("status.nothing_to_translate"))
             return
@@ -1507,7 +2083,9 @@ class App:
         self.show_job(job)
         msg = (_("status.translated", n=n, t=f"{job.elapsed:.1f}") if n != 1
                else _("status.translated_one", t=f"{job.elapsed:.1f}"))
-        if job.error:
+        if job.error and getattr(job.error, "code", "") == "ai_fallback":
+            msg += "  " + err_text(job.error)
+        elif job.error:
             msg += "  " + _("status.some_failed", e=err_text(job.error))
         self._update_status(msg, "error" if job.error else "info")
 
@@ -1597,6 +2175,11 @@ def main():
         out = sys.argv[sys.argv.index("--selftest") + 1] if \
             len(sys.argv) > sys.argv.index("--selftest") + 1 else "selftest_out"
         sys.exit(selftest.run(App, out))
+    if "--storeshots" in sys.argv:
+        import storeshots
+        i = sys.argv.index("--storeshots")
+        out = sys.argv[i + 1] if len(sys.argv) > i + 1 else "storeshots"
+        sys.exit(storeshots.run(App, out))
     if not single_instance():
         return
     try:
