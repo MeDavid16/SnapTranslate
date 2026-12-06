@@ -559,7 +559,15 @@ def _missed(rows, results, best, jobs):
         if jobs[i][1] == 11:
             _relines(add)
         for r in add:
-            r["block"] += 1000 * (i + 1)          # keep their lines separate
+            # join the line it sits on, so the sentence stays whole
+            cy = r["y"] + r["h"] / 2
+            host = min((k for k in rows if abs(k["y"] + k["h"] / 2 - cy)
+                        < 0.45 * max(k["h"], r["h"])),
+                       key=lambda k: abs(k["x"] - r["x"]), default=None)
+            if host is not None:
+                r["block"], r["par"], r["line"] = host["block"], host["par"], host["line"]
+            else:
+                r["block"] += 1000 * (i + 1)      # a line of its own
         taken += add
         extra += add
     return extra
@@ -613,17 +621,21 @@ def _gap_inked(gray, x0, x1, y0, y1):
     med = _pct(hist, 0.5)
     px = band.load()
     H = band.height
-    lo, hi = max(1, 0.08 * H), 0.85 * H
 
-    # Glyph ink covers part of a column and changes from column to column. A
-    # filled box edge covers the whole column; a connector or border line is
-    # the same thin sliver in every column - neither is text.
-    cols, prev = 0, None
-    for x in range(band.width):
-        rows = tuple(y for y in range(H) if abs(px[x, y] - med) > 70)
-        if lo <= len(rows) <= hi and rows != prev:
-            cols += 1
-        prev = rows
+    pats = [tuple(y for y in range(H) if abs(px[x, y] - med) > 70)
+            for x in range(band.width)]
+    # A connector line or a filled box/button repeats the same column pattern
+    # for longer than any glyph stroke (about one character); skipped glyphs
+    # (or a bracket like 「) change every few pixels. Count only the latter.
+    cols, i, n = 0, 0, len(pats)
+    while i < n:
+        j = i
+        while j + 1 < n and pats[j + 1] == pats[i]:
+            j += 1
+        length = j - i + 1
+        if pats[i] and length < 0.8 * H:
+            cols += length
+        i = j + 1
     return cols >= 0.25 * band.width
 
 

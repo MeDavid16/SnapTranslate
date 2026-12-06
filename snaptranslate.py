@@ -543,6 +543,7 @@ class Job:
         self.src, self.dst = src, dst
         self.items, self.error = [], None
         self.rendered = None
+        self.rendered_region = None
         self.bbox = None
         self.t0 = time.time()
         self.elapsed = 0.0
@@ -619,22 +620,40 @@ class Overlay:
             nx = min(max(L, X - b), R - WW)
         return round(nx), round(ny), b
 
+    def _source(self):
+        """(image, crop box, box in ext coordinates) for the current view.
+        Side-by-side and stacked copies keep the translation inside the
+        area's own size, so the copy matches the original block for block."""
+        j = self.job
+        if self.view in ("side", "stacked"):
+            ox, oy = j.off
+            rw, rh = j.region_size
+            return self.app.region_render(j), (0, 0, rw, rh), (ox, oy, ox + rw, oy + rh)
+        box = self._window_box()
+        return j.rendered, box, box
+
     def _build(self):
         j, root = self.job, self.app.root
-        box = self.box = self._window_box()
         s = j.scale
+        img, crop, box = self._source()
         X = round((j.ext_origin[0] + box[0]) / s)
         Y = round((j.ext_origin[1] + box[1]) / s)
-        w = self.win = tk.Toplevel(root)
-        w.overrideredirect(True)
-        w.attributes("-topmost", True)
-        self._img = self._photo(j.rendered, box)
-        W, H = self._img.width(), self._img.height()
+        W = round((crop[2] - crop[0]) / s)
+        H = round((crop[3] - crop[1]) / s)
         pos = self._place(X, Y, W, H)
         if pos is None:                       # no room on this screen
             Toast(root, _("toast.view_nofit"), X, Y - 36, ms=2600, mon=j.mon)
             self.view = "overlay"
+            img, crop, box = self._source()
+            X = round((j.ext_origin[0] + box[0]) / s)
+            Y = round((j.ext_origin[1] + box[1]) / s)
             pos = (X, Y, 0)
+        self.box = box
+        w = self.win = tk.Toplevel(root)
+        w.overrideredirect(True)
+        w.attributes("-topmost", True)
+        self._img = self._photo(img, crop)
+        W, H = self._img.width(), self._img.height()
         X, Y, b = pos
         w.configure(bg=ACCENT)
         w.geometry(geo(X, Y, W + 2 * b, H + 2 * b))
@@ -769,7 +788,7 @@ class Overlay:
         if self in self.app.overlays:
             self.app.overlays.remove(self)
         if not keep_job:
-            self.job.rendered = None
+            self.job.rendered = self.job.rendered_region = None
 
 
 class Magnifier:
@@ -984,7 +1003,7 @@ class Card:
             pass
         if self in self.app.overlays:
             self.app.overlays.remove(self)
-        self.job.rendered = None
+        self.job.rendered = self.job.rendered_region = None
 
 
 class AISettings:
@@ -2047,6 +2066,18 @@ class App:
                                          self.s["style"], self.s["scale"],
                                          self.s["bold"])
         job.bbox = bbox
+        job.rendered_region = None
+
+    def region_render(self, job):
+        """Translation drawn inside the selected area only (for the copies)."""
+        if getattr(job, "rendered_region", None) is None:
+            ox, oy = job.off
+            rw, rh = job.region_size
+            base = job.ext.crop((ox, oy, ox + rw, oy + rh))
+            job.rendered_region, _b = core.render(base, job.items, (0, 0), job.dst_code,
+                                                  self.s["style"], self.s["scale"],
+                                                  self.s["bold"])
+        return job.rendered_region
 
     def _job_done(self, job):
         self.busy = False
