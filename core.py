@@ -639,12 +639,46 @@ def _gap_inked(gray, x0, x1, y0, y1):
     return cols >= 0.25 * band.width
 
 
+def _join_split_lines(lines, gray):
+    """Tesseract sometimes cuts one text line into separate blocks (often
+    around a character it couldn't read). Put pieces that sit on the same
+    row, close together, back into one line - the usual column-gap rule
+    below still splits real table columns."""
+    def box(ws):
+        return (min(w["x"] for w in ws), min(w["y"] for w in ws),
+                max(w["x"] + w["w"] for w in ws), max(w["y"] + w["h"] for w in ws))
+    keys = list(lines)
+    merged = True
+    while merged:
+        merged = False
+        for i, a in enumerate(keys):
+            if a not in lines:
+                continue
+            ax0, ay0, ax1, ay1 = box(lines[a])
+            for b in keys[i + 1:]:
+                if b not in lines:
+                    continue
+                bx0, by0, bx1, by1 = box(lines[b])
+                ov = min(ay1, by1) - max(ay0, by0)
+                h = min(ay1 - ay0, by1 - by0)
+                hh = max(ay1 - ay0, by1 - by0)
+                if h <= 0 or ov < 0.6 * h or h < 0.6 * hh:   # same row, same size
+                    continue
+                gap = max(bx0 - ax1, ax0 - bx1)
+                if gap < max(1.8 * hh, 14) or (gap < 6 * hh and _gap_inked(
+                        gray, min(ax1, bx1), max(ax0, bx0), max(ay0, by0), min(ay1, by1))):
+                    lines[a] = lines[a] + lines.pop(b)
+                    ax0, ay0, ax1, ay1 = box(lines[a])
+                    merged = True
+
+
 def _group(rows, lang, rgb):
     joiner = _joiner(lang)
     gray = rgb.convert("L")
     lines = OrderedDict()
     for r in rows:
         lines.setdefault((r["block"], r["par"], r["line"]), []).append(r)
+    _join_split_lines(lines, gray)
 
     # 1) each OCR line -> one or more segments (split on wide gaps = columns)
     segs_by_par = OrderedDict()

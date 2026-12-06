@@ -589,7 +589,7 @@ class Overlay:
                                 max(1, round(crop.height / s))), Image.LANCZOS)
         return ImageTk.PhotoImage(crop)
 
-    def _place(self, X, Y, W, H):
+    def _place(self, X, Y, W, H, CW=None, CH=None):
         """Window position for the current view. Side-by-side and stacked put the
         translated copy next to the original (which stays visible)."""
         if self.view not in ("side", "stacked"):
@@ -601,7 +601,9 @@ class Overlay:
             R, B = L + m["width"] / s, T + m["height"] / s
         else:
             L, T, R, B = 0, 0, m["width"] / s, m["height"] / s
-        WW, HH = W + 2 * b, H + 2 * b
+        # W x H: the original area; CW x CH: the translated copy
+        CW, CH = CW or W, CH or H
+        WW, HH = CW + 2 * b, CH + 2 * b
         if self.view == "side":
             if X + W + gap + WW <= R:
                 nx = X + W + gap
@@ -628,7 +630,8 @@ class Overlay:
         if self.view in ("side", "stacked"):
             ox, oy = j.off
             rw, rh = j.region_size
-            return self.app.region_render(j), (0, 0, rw, rh), (ox, oy, ox + rw, oy + rh)
+            img = self.app.region_render(j)
+            return img, (0, 0, img.width, img.height), (ox, oy, ox + rw, oy + rh)
         box = self._window_box()
         return j.rendered, box, box
 
@@ -638,9 +641,8 @@ class Overlay:
         img, crop, box = self._source()
         X = round((j.ext_origin[0] + box[0]) / s)
         Y = round((j.ext_origin[1] + box[1]) / s)
-        W = round((crop[2] - crop[0]) / s)
-        H = round((crop[3] - crop[1]) / s)
-        pos = self._place(X, Y, W, H)
+        pos = self._place(X, Y, round((box[2] - box[0]) / s), round((box[3] - box[1]) / s),
+                          round((crop[2] - crop[0]) / s), round((crop[3] - crop[1]) / s))
         if pos is None:                       # no room on this screen
             Toast(root, _("toast.view_nofit"), X, Y - 36, ms=2600, mon=j.mon)
             self.view = "overlay"
@@ -2069,14 +2071,24 @@ class App:
         job.rendered_region = None
 
     def region_render(self, job):
-        """Translation drawn inside the selected area only (for the copies)."""
+        """Translation drawn as a copy of the selected area (side-by-side and
+        stacked views). The copy may grow a little past the area, like the
+        in-place view, so longer translations don't get squeezed."""
         if getattr(job, "rendered_region", None) is None:
             ox, oy = job.off
             rw, rh = job.region_size
             base = job.ext.crop((ox, oy, ox + rw, oy + rh))
-            job.rendered_region, _b = core.render(base, job.items, (0, 0), job.dst_code,
-                                                  self.s["style"], self.s["scale"],
-                                                  self.s["bold"])
+            edge = base.crop((0, 0, rw, 1)).getcolors(rw) or [(1, (255, 255, 255))]
+            fill = max(edge)[1]
+            canvas = Image.new("RGB", (rw + rw * 2 // 5, rh + rh // 4), fill)
+            canvas.paste(base, (0, 0))
+            del base
+            img, bb = core.render(canvas, job.items, (0, 0), job.dst_code,
+                                  self.s["style"], self.s["scale"], self.s["bold"])
+            w = max(rw, bb[2] if bb else 0)
+            h = max(rh, bb[3] if bb else 0)
+            job.rendered_region = img.crop((0, 0, min(w + 6, img.width),
+                                            min(h + 6, img.height)))
         return job.rendered_region
 
     def _job_done(self, job):
