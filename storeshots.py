@@ -270,6 +270,12 @@ def run(App, outdir):
         with open(log_path, "a", encoding="utf-8") as f:
             f.write(msg + "\n")
     open(log_path, "w").close()
+    for f in os.listdir(outdir):                  # drop shots from older versions
+        if f.lower().endswith(".png"):
+            try:
+                os.remove(os.path.join(outdir, f))
+            except OSError:
+                pass
     log(f"storeshots {time.strftime('%Y-%m-%d %H:%M')}")
 
     app = App(test_mode=True)
