@@ -168,7 +168,39 @@ def _wrap(text, font, width, cjk):
     return lines
 
 
-def compose(sc, W, H):
+def _win11_frame(d, img, box, rad, p, sc):
+    """Window frame in the Windows 11 style: light title bar with an icon and
+    title on the left, minimize / maximize / close on the right."""
+    x0, y0, x1, y1 = box
+    bar = p(44)
+    d.rounded_rectangle((x0, y0, x1, y1), radius=rad, fill=(255, 255, 255),
+                        outline=(205, 208, 214), width=1)
+    d.rounded_rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + bar), radius=rad, fill=(243, 243, 243))
+    d.rectangle((x0 + 1, y0 + rad, x1 - 1, y0 + bar), fill=(243, 243, 243))
+    d.line((x0 + 1, y0 + bar, x1 - 1, y0 + bar), fill=(229, 229, 229), width=1)
+    # small document icon
+    ix, iy, s = x0 + p(16), y0 + (bar - p(18)) // 2, p(18)
+    d.rounded_rectangle((ix, iy, ix + s * 3 // 4, iy + s), radius=p(2), fill=(0, 103, 192))
+    for k in range(3):
+        yy = iy + p(5) + k * p(4)
+        d.line((ix + p(3), yy, ix + s * 3 // 4 - p(3), yy), fill=(255, 255, 255), width=1)
+    title = sc.get("window", sc["title"])
+    tscript = "latin" if title.isascii() else sc["script"]
+    tf = core.font_for(tscript, p(14))
+    d.text((x0 + p(44), y0 + bar // 2), title, font=tf, fill=(28, 28, 28), anchor="lm")
+    # caption buttons, 46 px each
+    bw, cy, gc = p(46), y0 + bar // 2, (28, 28, 28)
+    cx = x1 - bw // 2                                           # close
+    a = p(5)
+    d.line((cx - a, cy - a, cx + a, cy + a), fill=gc, width=max(1, p(1)))
+    d.line((cx - a, cy + a, cx + a, cy - a), fill=gc, width=max(1, p(1)))
+    cx -= bw                                                    # maximize
+    d.rectangle((cx - a, cy - a, cx + a, cy + a), outline=gc, width=max(1, p(1)))
+    cx -= bw                                                    # minimize
+    d.line((cx - a, cy, cx + a, cy), fill=gc, width=max(1, p(1)))
+
+
+def compose(sc, W, H, chrome="win"):
     """Stage image and the box (x0, y0, x1, y1) to translate, in stage pixels."""
     S = W / FULL[0]
     p = lambda v: round(v * S)
@@ -187,22 +219,26 @@ def compose(sc, W, H):
     d.text((p(120), p(56)), sc["caption"], font=cap, fill=(255, 255, 255))
     d.text((p(122), p(126)), sc["sub"], font=sub, fill=(196, 212, 255))
 
-    # page window with a shadow
+    # page window with a shadow (a Windows 11 style window)
     x0, y0, x1, y1 = p(120), p(200), p(820 if sc.get("narrow") else 1160), p(1010)
+    rad = p(18) if chrome == "mac" else p(9)
     sh = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + p(14), x1, y1 + p(14)), radius=p(18),
+    ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + p(14), x1, y1 + p(14)), radius=rad,
                                          fill=150)
     sh = sh.filter(ImageFilter.GaussianBlur(p(22)))
     img.paste(Image.new("RGBA", (W, H), (5, 10, 30, 255)), (0, 0), sh)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((x0, y0, x1, y1), radius=p(18), fill=(255, 255, 255))
-    d.rounded_rectangle((x0, y0, x1, y0 + p(58)), radius=p(18), fill=(238, 241, 246))
-    d.rectangle((x0, y0 + p(40), x1, y0 + p(58)), fill=(238, 241, 246))
-    for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
-        cx = x0 + p(30) + i * p(26)
-        d.ellipse((cx - p(8), y0 + p(21), cx + p(8), y0 + p(37)), fill=c)
-    d.rounded_rectangle((x0 + p(130), y0 + p(14), x1 - p(30), y0 + p(44)), radius=p(15),
-                        fill=(255, 255, 255), outline=(214, 220, 230))
+    if chrome == "mac":            # (older screenshots; kept to update them)
+        d.rounded_rectangle((x0, y0, x1, y1), radius=rad, fill=(255, 255, 255))
+        d.rounded_rectangle((x0, y0, x1, y0 + p(58)), radius=rad, fill=(238, 241, 246))
+        d.rectangle((x0, y0 + p(40), x1, y0 + p(58)), fill=(238, 241, 246))
+        for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+            cx = x0 + p(30) + i * p(26)
+            d.ellipse((cx - p(8), y0 + p(21), cx + p(8), y0 + p(37)), fill=c)
+        d.rounded_rectangle((x0 + p(130), y0 + p(14), x1 - p(30), y0 + p(44)),
+                            radius=p(15), fill=(255, 255, 255), outline=(214, 220, 230))
+    else:
+        _win11_frame(d, img, (x0, y0, x1, y1), rad, p, sc)
 
     script = sc["script"]
     cjk = script in ("ja", "zh-CN", "zh-TW")
